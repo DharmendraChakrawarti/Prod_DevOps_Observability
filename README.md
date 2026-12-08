@@ -84,11 +84,16 @@ flowchart TD
         ARGO -->|Reconcile Helm Charts| EKS_CLUSTER[Amazon EKS 1.35 Cluster]
     end
 
-    subgraph AWS [AWS Cloud Infrastructure]
+    subgraph AWS [AWS Cloud Infrastructure & Observability]
         EKS_CLUSTER --> FE_POD[Frontend: React/Nginx]
         EKS_CLUSTER --> BE_POD[Backend: Spring Boot 3]
         BE_POD --> RDS[(AWS RDS MySQL 8.0)]
-        EKS_CLUSTER --> PROM[kube-prometheus-stack]
+        EKS_CLUSTER --> PROM[Prometheus + Alertmanager]
+        EKS_CLUSTER --> LOKI[Loki + Promtail Logs]
+        PROM --> GRAF[Grafana UI]
+        LOKI --> GRAF
+        PROM --> AM_SLACK[Slack #dcmusic-alerts]
+        LOKI --> AM_SLACK
     end
 ```
 
@@ -96,10 +101,10 @@ flowchart TD
 * **Frontend:** React 18, Vite, Tailwind CSS, Redux Toolkit, Lucide Icons, Nginx Alpine.
 * **Backend:** Java 17, Spring Boot 3.2, Spring Security, JWT Auth, Spring Data JPA, Actuator.
 * **Database:** AWS RDS MySQL 8.0 (Multi-AZ Ready, Private Subnets, Automated Backups).
-* **Infrastructure as Code (IaC):** Terraform with modular VPC, Security Groups, EKS, and RDS.
+* **Infrastructure as Code (IaC):** Terraform with modular VPC, Security Groups, EKS (`t3.medium`), and RDS.
 * **Continuous Integration (CI):** Jenkins Declarative Pipeline, SonarQube, Trivy, Docker, Amazon ECR.
 * **Continuous Delivery (CD):** GitOps with ArgoCD, Helm 3, Automated Self-Healing, and Drift Management.
-* **Observability:** Prometheus, Alertmanager, Grafana, Micrometer, Kubernetes ServiceMonitors.
+* **Observability:** Prometheus, Alertmanager (Slack), Grafana Loki + Promtail, LogQL/PromQL Alerting, Grafana Dashboards, Micrometer, Kubernetes ServiceMonitors.
 
 ---
 

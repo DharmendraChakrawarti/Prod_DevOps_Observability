@@ -21,35 +21,79 @@
 
 ## 1. Observability Architecture
 
-The monitoring architecture collects, stores, visualizes, and alerts on metrics from Kubernetes nodes, system pods, and the DCMusic application:
+The observability stack collects, stores, correlates, visualizes, and alerts on **metrics**, **logs**, and **cluster state** across the `dcmusic` and `monitoring` namespaces on AWS EKS (`2× t3.medium` AL2023 nodes):
 
-```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                                AWS EKS CLUSTER: dcmusic-eks                           │
-│                                                                                        │
-│  ┌── NAMESPACE: dcmusic ────────────────────────────────────────────────────────────┐  │
-│  │   • Backend (Spring Boot 3 + Actuator on :8080/actuator/prometheus)              │  │
-│  │   • ServiceMonitor: dcmusic-backend-monitor (Scrape interval: 15s)               │  │
-│  │   • Frontend (React + Vite + Nginx Alpine)                                       │  │
-│  │   • MySQL Service / External RDS endpoint connection                             │  │
-│  └──────────────────────────────────────────────────────────────────────────────────┘  │
-│                                        ▲                                               │
-│                         Scrapes Metrics│                                               │
-│                                        │                                               │
-│  ┌── NAMESPACE: monitoring ────────────┴─────────────────────────────────────────────┐ │
-│  │  • kube-prometheus-stack (Operator)                                               │ │
-│  │  • Prometheus Server (TSDB metrics storage, 7-day retention)                      │ │
-│  │  • Alertmanager (Alert evaluation, deduplication, and routing)                   │ │
-│  │  • Node Exporter (Host CPU, RAM, Disk, Network)                                   │ │
-│  │  • kube-state-metrics (Pod phases, deployments, restarts, HPAs)                   │ │
-│  │  • Grafana (Pre-loaded DC Music Application Dashboard via ConfigMap sidecar)      │ │
-│  └───────────────────────────────────────────────────────────────────────────────────┘ │
-│               ▲                                                                        │
-│               │ AWS Classic / Network LoadBalancer (Port 80)                           │
-│       ┌───────┴───────┐                                                                │
-│       │ Grafana UI    │ ──> http://<GRAFANA_ELB_HOST>:80                               │
-│       └───────────────┘                                                                │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph AWS_EXTERNAL["External Consumers & Notifications"]
+        USER["Engineer Browser<br/>Grafana LoadBalancer :80"]
+        SLACK["Slack #dcmusic-alerts<br/>Incoming Webhook"]
+        RDS[("AWS RDS MySQL 8.0<br/>db.t3.micro :3306")]
+    end
+
+    subgraph EKS["AWS EKS Cluster: dcmusic-eks (2x t3.medium AL2023)"]
+        subgraph NS_APP["Namespace: dcmusic"]
+            FE["Frontend Pod<br/>React + Nginx Alpine :80"]
+            BE["Backend Pod<br/>Spring Boot 3 + Actuator :8080<br/>/actuator/prometheus"]
+            SM["ServiceMonitor<br/>dcmusic-backend-monitor (15s/30s)"]
+            BE -->|"HikariCP JDBC"| RDS
+            SM -.->|"selects backend svc"| BE
+        end
+
+        subgraph NODES["Worker Node DaemonSets (Every Node)"]
+            NE["Node Exporter<br/>Host CPU, RAM, Disk, Net"]
+            PT["Promtail DaemonSet<br/>CRI containerd logs + ServiceMonitor"]
+            FE -.->|"stdout/stderr CRI"| PT
+            BE -.->|"stdout/stderr CRI"| PT
+        end
+
+        subgraph NS_MON["Namespace: monitoring"]
+            KSM["kube-state-metrics<br/>Pods, Deployments, Restarts, HPA"]
+
+            subgraph METRICS["Metrics & Alert Evaluation"]
+                PROM["Prometheus Server<br/>TSDB 7d retention (emptyDir)<br/>250m/512Mi req · 750m/1Gi lim"]
+                PROM_RULES["PrometheusRule: dcmusic-alerts<br/>12 Metric & Health Rules"]
+                PROM_RULES -.->|"evaluated by"| PROM
+            end
+
+            subgraph LOGGING["Centralized Logging & LogQL Ruler"]
+                LOKI["Grafana Loki (SingleBinary)<br/>:3100 · TSDB v13 · 168h retention<br/>150m/256Mi req · 500m/512Mi lim"]
+                LOKI_RULES["ConfigMap: loki-alert-rules<br/>4 LogQL Rules (1m eval)"]
+                LOKI_RULES -.->|"mounted /etc/loki/rules/fake"| LOKI
+            end
+
+            subgraph ALERTING["Alert Routing & Deduplication"]
+                AM["Alertmanager :9093<br/>Inhibits warnings if BackendDown<br/>Silences Watchdog/InfoInhibitor"]
+                AM_SEC["K8s Secret:<br/>alertmanager-slack-secret"]
+                AM_SEC -.->|"api_url_file"| AM
+            end
+
+            subgraph VIZ["Visualization (Sidecar Auto-Discovery)"]
+                GRAF["Grafana UI :80 (AWS ELB)<br/>150m/256Mi req · 500m/768Mi lim"]
+                DASH_APP["dcmusic-app-dashboard<br/>HTTP, JVM, Pods + Live Logs"]
+                DASH_LOG["dcmusic-logs-dashboard<br/>Log Volume, Errors, $search"]
+                GRAF --- DASH_APP
+                GRAF --- DASH_LOG
+            end
+
+            PROM -->|"scrapes /actuator/prometheus"| BE
+            PROM -->|"scrapes host metrics"| NE
+            PROM -->|"scrapes K8s state"| KSM
+            PROM -->|"scrapes Promtail metrics"| PT
+
+            PT -->|"POST /loki/api/v1/push"| LOKI
+
+            PROM -->|"firing metric alerts"| AM
+            LOKI -->|"Ruler v2 API alerts"| AM
+
+            GRAF -->|"PromQL (uid: prometheus)"| PROM
+            GRAF -->|"LogQL (uid: loki)"| LOKI
+            GRAF -->|"Alerts UI (uid: alertmanager)"| AM
+        end
+    end
+
+    USER -->|"HTTP :80"| GRAF
+    AM -->|"Webhook POST"| SLACK
 ```
 
 | Component | Namespace | Source | Access Method | Credentials |
