@@ -1,0 +1,31 @@
+# ==============================================================
+#  Grafana Promtail Helm Values — DC Music
+# ==============================================================
+#  Runs as a DaemonSet on every EKS node, tailing containerd (CRI)
+#  pod logs and pushing them to Loki in the monitoring namespace.
+# ==============================================================
+
+config:
+  clients:
+    - url: http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push
+
+  snippets:
+    pipelineStages:
+      - cri: {}
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+tolerations:
+  - effect: NoSchedule
+    operator: Exists
+
+serviceMonitor:
+  enabled: true
+  labels:
+    release: prometheus

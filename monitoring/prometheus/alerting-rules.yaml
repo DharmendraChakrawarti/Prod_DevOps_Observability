@@ -1,0 +1,209 @@
+# ==============================================================
+#  PrometheusRule CRD — DC Music & Observability Alerting Rules
+# ==============================================================
+#  Application & Pod Alerts (dcmusic):
+#   - DCMusicBackendDown:         Backend unavailable > 1m (critical)
+#   - DCMusicFrontendDown:        Frontend unavailable > 2m (critical)
+#   - HighErrorRate:              5xx responses > 5% for 2m (critical)
+#   - HighResponseLatency:        P95 latency > 2s for 5m (warning)
+#   - DBConnectionPoolExhausted:  HikariCP active > 85% or pending > 5 (critical)
+#   - HighPodCPU:                 CPU > 80% of limit for 5m (warning)
+#   - HighMemoryUsage:            Memory > 85% of limit for 5m (warning)
+#   - PodCrashLooping:            Restarts > 3 in 10m (critical)
+#   - ContainerOOMKilled:         Container OOMKilled in dcmusic (critical)
+#   - PodNotReady:                Pod not ready > 5m (warning)
+#  Observability Alerts (monitoring):
+#   - LokiDown:                   Loki log store unavailable > 2m (critical)
+#   - PromtailDown:               Promtail collector missing > 5m (warning)
+# ==============================================================
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: dcmusic-alerts
+  namespace: monitoring
+  labels:
+    app: dcmusic
+    release: prometheus
+spec:
+  groups:
+    - name: dcmusic.alerts
+      rules:
+
+        # ---- Backend Down ----
+        - alert: DCMusicBackendDown
+          expr: |
+            kube_deployment_status_replicas_available{namespace="dcmusic", deployment=~".*backend.*"} == 0
+            or
+            up{namespace="dcmusic", job=~".*backend.*"} == 0
+          for: 1m
+          labels:
+            severity: critical
+            team: dcmusic
+            namespace: dcmusic
+          annotations:
+            summary: "DC Music backend is down"
+            description: "No healthy backend replicas or Prometheus scrape targets are available in namespace dcmusic for more than 1 minute."
+
+        # ---- Frontend Down ----
+        - alert: DCMusicFrontendDown
+          expr: |
+            kube_deployment_status_replicas_available{namespace="dcmusic", deployment=~".*frontend.*"} == 0
+          for: 2m
+          labels:
+            severity: critical
+            team: dcmusic
+            namespace: dcmusic
+          annotations:
+            summary: "DC Music frontend is down"
+            description: "Frontend deployment {{ $labels.deployment }} in namespace dcmusic has 0 available replicas for more than 2 minutes."
+
+        # ---- High Error Rate (5xx) ----
+        - alert: HighErrorRate
+          expr: |
+            (
+              sum(rate(http_server_requests_seconds_count{namespace="dcmusic", status=~"5.."}[2m]))
+              /
+              sum(rate(http_server_requests_seconds_count{namespace="dcmusic"}[2m]))
+            ) * 100 > 5
+          for: 2m
+          labels:
+            severity: critical
+            team: dcmusic
+            namespace: dcmusic
+          annotations:
+            summary: "High 5xx error rate in dcmusic"
+            description: "More than 5% of HTTP responses are 5xx errors for 2 minutes. Current error rate: {{ $value | printf \"%.1f\" }}%"
+
+        # ---- High Response Latency (P95 > 2s) ----
+        - alert: HighResponseLatency
+          expr: |
+            histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{namespace="dcmusic"}[5m])) by (le)) > 2
+          for: 5m
+          labels:
+            severity: warning
+            team: dcmusic
+            namespace: dcmusic
+          annotations:
+            summary: "High P95 API response latency in dcmusic"
+            description: "95th percentile HTTP response time in namespace dcmusic has exceeded 2s for 5 minutes (current: {{ $value | printf \"%.2f\" }}s)."
+
+        # ---- Database Connection Pool Saturation (HikariCP -> RDS MySQL) ----
+        - alert: DBConnectionPoolExhausted
+          expr: |
+            (
+              hikaricp_connections_active{namespace="dcmusic"}
+              /
+              clamp_min(hikaricp_connections_max{namespace="dcmusic"}, 1)
+            ) > 0.85
+            or
+            hikaricp_connections_pending{namespace="dcmusic"} > 5
+          for: 2m
+          labels:
+            severity: critical
+            team: dcmusic
+            namespace: dcmusic
+          annotations:
+            summary: "HikariCP database connection pool near saturation"
+            description: "Backend pod {{ $labels.pod }} HikariCP pool is >85% utilized or has >5 pending threads waiting for RDS MySQL connections."
+
+        # ---- High CPU Usage ----
+        - alert: HighPodCPU
+          expr: |
+            (
+              sum(rate(container_cpu_usage_seconds_total{namespace="dcmusic", container!=""}[5m])) by (pod)
+              /
+              sum(kube_pod_container_resource_limits{namespace="dcmusic", resource="cpu"}) by (pod)
+            ) * 100 > 80
+          for: 5m
+          labels:
+            severity: warning
+            team: dcmusic
+            namespace: dcmusic
+          annotations:
+            summary: "High CPU usage on pod {{ $labels.pod }}"
+            description: "Pod {{ $labels.pod }} in namespace dcmusic has been using >80% CPU for 5 minutes. Current value: {{ $value | printf \"%.1f\" }}%"
+
+        # ---- High Memory Usage ----
+        - alert: HighMemoryUsage
+          expr: |
+            (
+              sum(container_memory_working_set_bytes{namespace="dcmusic", container!=""}) by (pod)
+              /
+              sum(kube_pod_container_resource_limits{namespace="dcmusic", resource="memory"}) by (pod)
+            ) * 100 > 85
+          for: 5m
+          labels:
+            severity: warning
+            team: dcmusic
+            namespace: dcmusic
+          annotations:
+            summary: "High memory usage on pod {{ $labels.pod }}"
+            description: "Pod {{ $labels.pod }} in namespace dcmusic has been using >85% memory for 5 minutes. Current value: {{ $value | printf \"%.1f\" }}%"
+
+        # ---- Pod Crash Looping ----
+        - alert: PodCrashLooping
+          expr: |
+            increase(kube_pod_container_status_restarts_total{namespace="dcmusic"}[10m]) > 3
+          for: 0m
+          labels:
+            severity: critical
+            team: dcmusic
+            namespace: dcmusic
+          annotations:
+            summary: "Pod {{ $labels.pod }} is crash looping"
+            description: "Pod {{ $labels.pod }} in namespace dcmusic has restarted {{ $value | printf \"%.0f\" }} times in the last 10 minutes."
+
+        # ---- Container OOMKilled ----
+        - alert: ContainerOOMKilled
+          expr: |
+            kube_pod_container_status_last_terminated_reason{namespace="dcmusic", reason="OOMKilled"} == 1
+          for: 0m
+          labels:
+            severity: critical
+            team: dcmusic
+            namespace: dcmusic
+          annotations:
+            summary: "Container {{ $labels.container }} OOMKilled in pod {{ $labels.pod }}"
+            description: "Container {{ $labels.container }} in pod {{ $labels.pod }} (namespace dcmusic) was terminated due to Out Of Memory (OOMKilled)."
+
+        # ---- Pod Not Ready ----
+        - alert: PodNotReady
+          expr: |
+            kube_pod_status_ready{namespace="dcmusic", condition="true"} == 0
+          for: 5m
+          labels:
+            severity: warning
+            team: dcmusic
+            namespace: dcmusic
+          annotations:
+            summary: "Pod {{ $labels.pod }} is not ready"
+            description: "Pod {{ $labels.pod }} in namespace dcmusic has not been ready for more than 5 minutes."
+
+    - name: monitoring.logging.alerts
+      rules:
+
+        # ---- Loki Log Store Down ----
+        - alert: LokiDown
+          expr: |
+            kube_statefulset_status_replicas_ready{namespace="monitoring", statefulset="loki"} == 0
+          for: 2m
+          labels:
+            severity: critical
+            team: platform
+            namespace: monitoring
+          annotations:
+            summary: "Loki log aggregation service is down"
+            description: "Loki StatefulSet in namespace monitoring has 0 ready replicas for more than 2 minutes. Log ingestion and LogQL alerting are impacted."
+
+        # ---- Promtail Log Collector Down ----
+        - alert: PromtailDown
+          expr: |
+            kube_daemonset_status_number_unavailable{namespace="monitoring", daemonset="promtail"} > 0
+          for: 5m
+          labels:
+            severity: warning
+            team: platform
+            namespace: monitoring
+          annotations:
+            summary: "Promtail log collector has unavailable pods"
+            description: "{{ $value }} Promtail DaemonSet pod(s) in namespace monitoring are unavailable for more than 5 minutes."

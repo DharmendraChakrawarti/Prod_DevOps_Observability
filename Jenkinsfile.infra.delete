@@ -1,0 +1,265 @@
+// =============================================================
+//  JENKINSFILE.INFRA.DELETE — Infrastructure Teardown Pipeline
+// =============================================================
+//
+//  WHAT THIS PIPELINE DOES (5 stages):
+//  ------------------------------------
+//  1. Checkout              → Pulls code from GitHub
+//  2. Terraform Init        → Initializes Terraform with S3 backend
+//  3. Terraform Plan Destroy→ Plans the destruction (shows what will be deleted)
+//  4. Manual Approval       → DOUBLE confirmation gate (type cluster name to proceed)
+//  5. Terraform Destroy     → Destroys all infrastructure
+//
+//  ⚠️  WARNING:
+//  -------------------------------------------------------
+//  This pipeline PERMANENTLY DELETES all AWS resources
+//  managed by Terraform, including:
+//    - EKS cluster + all running workloads
+//    - RDS database + all data (no final snapshot in dev)
+//    - VPC, subnets, NAT gateway, security groups
+//    - ECR repositories + all Docker images
+//    - IAM roles
+//
+//  The S3 state bucket is intentionally NOT deleted (it's
+//  outside Terraform's management scope).
+//
+//  PREREQUISITES:
+//  -------------------------------------------------
+//  1. Jenkins Credentials:
+//     - 'aws-credentials'  → AWS Access Key + Secret Key
+//     - 'rds-password'     → Secret text (RDS master password)
+//
+//  2. Jenkins Agent:
+//     - Terraform >= 1.5.0 installed
+//     - AWS CLI v2 installed
+//
+// =============================================================
+
+pipeline {
+    agent any
+
+    // ---------------------------------------------------------
+    // ENVIRONMENT — Global variables used across stages
+    // ---------------------------------------------------------
+    environment {
+        AWS_REGION       = 'ap-south-1'
+        PROJECT_NAME     = 'dcmusic'
+        EKS_CLUSTER_NAME = 'dcmusic-eks'
+        ENVIRONMENT      = 'dev'
+    }
+
+    // ---------------------------------------------------------
+    // PIPELINE STAGES
+    // ---------------------------------------------------------
+    stages {
+
+        // =====================================================
+        // STAGE 1: CHECKOUT CODE
+        // =====================================================
+        stage('Checkout') {
+            steps {
+                echo '📥 Pulling latest code from GitHub...'
+                checkout scm
+            }
+        }
+
+        // =====================================================
+        // STAGE 2: TERRAFORM INIT
+        // =====================================================
+        // Initializes Terraform with the existing S3 backend.
+        // =====================================================
+        stage('Terraform Init') {
+            steps {
+                withCredentials([
+                    [$class: 'AmazonWebServicesCredentialsBinding',
+                     credentialsId: 'aws-credentials',
+                     accessKeyVariable: 'AWS_ACCESS_KEY_ID',
+                     secretKeyVariable: 'AWS_SECRET_ACCESS_KEY']
+                ]) {
+                    dir('terraform') {
+                        echo '🏗️ Initializing Terraform with S3 backend...'
+                        sh """
+                            ACCOUNT_ID=\$(aws sts get-caller-identity --query Account --output text)
+                            echo "yes" | terraform init \\
+                              -backend-config="bucket=${PROJECT_NAME}-tf-state-\${ACCOUNT_ID}" \\
+                              -backend-config="key=${ENVIRONMENT}/terraform.tfstate" \\
+                              -backend-config="region=${AWS_REGION}" \\
+                              -backend-config="use_lockfile=true" \\
+                              -backend-config="encrypt=true"
+                        """
+                        echo '✅ Terraform initialized!'
+                    }
+                }
+            }
+        }
+
+        // =====================================================
+        // STAGE 4: TERRAFORM PLAN DESTROY
+        // =====================================================
+        // Shows exactly what will be destroyed. The plan output
+        // is saved so the approval stage has full visibility.
+        // =====================================================
+        stage('Terraform Plan Destroy') {
+            steps {
+                withCredentials([
+                    [$class: 'AmazonWebServicesCredentialsBinding',
+                     credentialsId: 'aws-credentials',
+                     accessKeyVariable: 'AWS_ACCESS_KEY_ID',
+                     secretKeyVariable: 'AWS_SECRET_ACCESS_KEY'],
+                    string(credentialsId: 'rds-password', variable: 'TF_VAR_db_password')
+                ]) {
+                    dir('terraform') {
+                        echo '📋 Planning infrastructure DESTRUCTION...'
+                        sh 'terraform plan -destroy -out=tfplan-destroy'
+
+                        // Count resources to be destroyed
+                        script {
+                            env.DESTROY_COUNT = sh(
+                                script: "terraform show -json tfplan-destroy | python3 -c \"import sys,json; d=json.load(sys.stdin); print(len([r for r in d.get('resource_changes',[]) if 'delete' in r.get('change',{}).get('actions',[])]))\"\n",
+                                returnStdout: true
+                            ).trim()
+                        }
+
+                        echo "⚠️  ${env.DESTROY_COUNT} resources will be DESTROYED!"
+                    }
+                }
+            }
+        }
+
+        // =====================================================
+        // STAGE 5: MANUAL APPROVAL (Double Confirmation)
+        // =====================================================
+        // Two-layer safety gate:
+        //   1. Shows a warning with resource count
+        //   2. Requires typing the cluster name to confirm
+        // Times out after 15 minutes.
+        // =====================================================
+        stage('Manual Approval') {
+            steps {
+                echo """
+                ⚠️ =============================================
+                ⚠️  DESTRUCTIVE ACTION — READ CAREFULLY
+                ⚠️ =============================================
+                ⚠️
+                ⚠️  You are about to DESTROY:
+                ⚠️    ${env.DESTROY_COUNT} AWS resources
+                ⚠️
+                ⚠️  This includes:
+                ⚠️    - EKS cluster + all workloads
+                ⚠️    - RDS database + ALL DATA
+                ⚠️    - VPC, subnets, NAT gateway
+                ⚠️    - ECR repos + Docker images
+                ⚠️    - IAM roles
+                ⚠️
+                ⚠️  This action CANNOT be undone.
+                ⚠️ =============================================
+                """
+
+                script {
+                    timeout(time: 15, unit: 'MINUTES') {
+                        def userInput = input(
+                            message: "Type '${EKS_CLUSTER_NAME}' to confirm destruction:",
+                            ok: 'DESTROY',
+                            parameters: [
+                                string(
+                                    name: 'CONFIRM_CLUSTER_NAME',
+                                    description: "Type '${EKS_CLUSTER_NAME}' to confirm you want to destroy everything",
+                                    trim: true
+                                )
+                            ]
+                        )
+
+                        def confirmName = (userInput instanceof Map) ? userInput['CONFIRM_CLUSTER_NAME'] : userInput?.toString()
+
+                        if (confirmName?.trim() != env.EKS_CLUSTER_NAME) {
+                            error "❌ Cluster name mismatch! You typed '${confirmName}' but expected '${env.EKS_CLUSTER_NAME}'. Aborting."
+                        }
+                        echo "✅ Confirmation accepted: '${confirmName}'. Proceeding with destruction..."
+                    }
+                }
+            }
+        }
+
+        // =====================================================
+        // STAGE 6: TERRAFORM DESTROY
+        // =====================================================
+        // Applies the destroy plan. This is the point of no
+        // return — all resources will be permanently deleted.
+        // =====================================================
+        stage('Terraform Destroy') {
+            steps {
+                withCredentials([
+                    [$class: 'AmazonWebServicesCredentialsBinding',
+                     credentialsId: 'aws-credentials',
+                     accessKeyVariable: 'AWS_ACCESS_KEY_ID',
+                     secretKeyVariable: 'AWS_SECRET_ACCESS_KEY']
+                ]) {
+                    // Release Kubernetes LoadBalancers, ELBs, ENIs and orphaned security groups
+                    echo '🧹 Running safe pre-destroy cleanup (LoadBalancers, ELBs, ENIs & SGs)...'
+                    sh '''
+                        chmod +x scripts/pre-destroy-cleanup.sh
+                        ./scripts/pre-destroy-cleanup.sh || true
+                    '''
+
+                    dir('terraform') {
+                        echo '💥 Destroying infrastructure...'
+                        sh '''
+                            if ! terraform apply -auto-approve tfplan-destroy; then
+                                echo "⚠️ Initial destroy plan encountered lingering VPC dependencies. Running deep cleanup & retrying..."
+                                cd ..
+                                ./scripts/pre-destroy-cleanup.sh || true
+                                cd terraform
+                                terraform destroy -auto-approve
+                            fi
+                        '''
+                        echo '✅ All infrastructure has been destroyed.'
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------
+    // POST ACTIONS
+    // ---------------------------------------------------------
+    post {
+        always {
+            dir('terraform') {
+                sh 'rm -f tfplan-destroy'
+            }
+        }
+        success {
+            echo """
+            ✅ ================================================
+            ✅  INFRASTRUCTURE DESTROYED SUCCESSFULLY
+            ✅ ================================================
+            ✅
+            ✅  All AWS resources for '${PROJECT_NAME}' in
+            ✅  '${ENVIRONMENT}' environment have been deleted.
+            ✅
+            ✅  The following is still intact:
+            ✅    - S3 state bucket (for audit history)
+            ✅
+            ✅  To re-create infrastructure, run the
+            ✅  Jenkinsfile.infra pipeline.
+            ✅ ================================================
+            """
+        }
+        failure {
+            echo """
+            ❌ ================================================
+            ❌  DESTROY FAILED — PARTIAL STATE POSSIBLE
+            ❌ ================================================
+            ❌
+            ❌  Some resources may still exist. Check:
+            ❌    1. Jenkins console log above for errors
+            ❌    2. AWS Console for remaining resources
+            ❌    3. Run 'terraform state list' to see what's left
+            ❌
+            ❌  To retry, re-run this pipeline.
+            ❌  To force-clean, run 'terraform destroy' manually.
+            ❌ ================================================
+            """
+        }
+    }
+}

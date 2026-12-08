@@ -1,0 +1,74 @@
+# ==============================================================
+#  Loki LogQL Alerting Rules ConfigMap — DC Music
+# ==============================================================
+#  Mounted into Loki Ruler at /etc/loki/rules/fake/ and evaluated
+#  every 1m. Firing alerts are sent to Alertmanager -> Slack.
+# ==============================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loki-alert-rules
+  namespace: monitoring
+  labels:
+    app: loki
+    release: prometheus
+data:
+  dcmusic-log-alerts.yaml: |
+    groups:
+      - name: dcmusic.log.alerts
+        rules:
+          # ---- Backend Error Log Spike ----
+          - alert: BackendHighErrorLogs
+            expr: |
+              sum(rate({namespace="dcmusic", container="backend"} |= "ERROR" [5m])) > 0.1
+            for: 2m
+            labels:
+              severity: warning
+              team: dcmusic
+              namespace: dcmusic
+              source: loki
+            annotations:
+              summary: "High ERROR log rate in DC Music backend"
+              description: "Backend container logs in namespace dcmusic show >0.1 ERROR lines/sec over the last 5 minutes (current: {{ $value | printf \"%.2f\" }}/s)."
+
+          # ---- Backend Critical Exceptions ----
+          - alert: BackendExceptionSpike
+            expr: |
+              sum(count_over_time({namespace="dcmusic", container="backend"} |~ "OutOfMemoryError|StackOverflowError|NullPointerException|SQLException|CommunicationsException" [5m])) > 5
+            for: 1m
+            labels:
+              severity: critical
+              team: dcmusic
+              namespace: dcmusic
+              source: loki
+            annotations:
+              summary: "Critical exceptions detected in backend logs"
+              description: "{{ $value }} critical Java exceptions detected in DC Music backend logs over the last 5 minutes."
+
+          # ---- RDS / HikariCP Connection Failure Logs ----
+          - alert: DatabaseConnectionLogErrors
+            expr: |
+              sum(count_over_time({namespace="dcmusic", container="backend"} |~ "Communications link failure|Unable to acquire JDBC Connection|HikariPool-.*Connection is not available" [5m])) > 2
+            for: 1m
+            labels:
+              severity: critical
+              team: dcmusic
+              namespace: dcmusic
+              source: loki
+            annotations:
+              summary: "Database connection errors in backend logs"
+              description: "Backend logs recorded {{ $value }} RDS MySQL / HikariCP connection failure(s) in the last 5 minutes."
+
+          # ---- Frontend Nginx 5xx Errors ----
+          - alert: FrontendNginx5xxLogs
+            expr: |
+              sum(count_over_time({namespace="dcmusic", container="frontend"} |~ "\" 50[0-9] " [5m])) > 10
+            for: 2m
+            labels:
+              severity: warning
+              team: dcmusic
+              namespace: dcmusic
+              source: loki
+            annotations:
+              summary: "Nginx 5xx responses detected in frontend logs"
+              description: "Frontend Nginx container logged {{ $value }} 5xx responses in the last 5 minutes."

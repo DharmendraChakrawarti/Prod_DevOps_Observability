@@ -1,0 +1,64 @@
+# ==============================================================
+#  ArgoCD Application — DC Music DEV Environment
+# ==============================================================
+#  This CRD tells ArgoCD to sync the Helm chart from the gitops
+#  repo into the dcmusic namespace. Automated sync is ENABLED
+#  for dev — changes are applied automatically on git push.
+# ==============================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dcmusic-dev
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: dcmusic
+    app.kubernetes.io/env: dev
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  source:
+    repoURL: https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git
+    targetRevision: main
+    path: helm/dcmusic
+    helm:
+      valueFiles:
+        - values.yaml
+        - values-dev.yaml
+      parameters:
+        - name: "backend.image.repository"
+          value: "328159054985.dkr.ecr.ap-south-1.amazonaws.com/dcmusic-backend"
+        - name: "frontend.image.repository"
+          value: "328159054985.dkr.ecr.ap-south-1.amazonaws.com/dcmusic-frontend"
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dcmusic
+
+  syncPolicy:
+    automated:
+      prune: true       # Remove resources deleted from git
+      selfHeal: true    # Re-sync if someone manually edits in-cluster
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+
+  ignoreDifferences:
+    - group: ""
+      kind: Secret
+      name: dcmusic-dev-backend-secret
+      jsonPointers:
+        - /data
+        - /stringData
+    - group: ""
+      kind: Secret
+      name: dcmusic-backend-secret
+      jsonPointers:
+        - /data
+        - /stringData

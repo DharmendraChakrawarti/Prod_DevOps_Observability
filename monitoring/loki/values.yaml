@@ -1,0 +1,119 @@
+# ==============================================================
+#  Grafana Loki Helm Values (SingleBinary) — DC Music
+# ==============================================================
+#  Tuned for AWS EKS t3.small nodes (lightweight resource footprint).
+#  Uses emptyDir storage (no EBS CSI / PVC required) and connects
+#  Loki's Ruler directly to Prometheus Alertmanager for LogQL alerts.
+# ==============================================================
+
+deploymentMode: SingleBinary
+
+loki:
+  auth_enabled: false
+
+  commonConfig:
+    replication_factor: 1
+    path_prefix: /var/loki
+
+  storage:
+    type: filesystem
+    filesystem:
+      chunks_directory: /var/loki/chunks
+      rules_directory: /var/loki/rules
+
+  schemaConfig:
+    configs:
+      - from: "2024-04-01"
+        store: tsdb
+        object_store: filesystem
+        schema: v13
+        index:
+          prefix: index_
+          period: 24h
+
+  limits_config:
+    retention_period: 168h   # 7 days (matches Prometheus retention)
+    ingestion_rate_mb: 8
+    ingestion_burst_size_mb: 16
+    max_query_series: 1000
+
+  compactor:
+    working_directory: /var/loki/compactor
+    compaction_interval: 10m
+    retention_enabled: true
+    retention_delete_delay: 2h
+    delete_request_store: filesystem
+
+  # Ruler evaluates LogQL alert rules and fires alerts to Alertmanager
+  rulerConfig:
+    enable_api: true
+    enable_alertmanager_v2: true
+    alertmanager_url: http://prometheus-kube-prometheus-alertmanager.monitoring.svc.cluster.local:9093
+    evaluation_interval: 1m
+    poll_interval: 1m
+    storage:
+      type: local
+      local:
+        directory: /etc/loki/rules
+    rule_path: /var/loki/rules-temp
+    ring:
+      kvstore:
+        store: inmemory
+
+singleBinary:
+  replicas: 1
+
+  # Use emptyDir for free-tier EKS (no aws-ebs-csi-driver required)
+  # Enable persistence if EBS CSI driver is installed
+  persistence:
+    enabled: false
+
+  extraVolumes:
+    - name: loki-data
+      emptyDir: {}
+    - name: loki-rules
+      configMap:
+        name: loki-alert-rules
+        optional: true
+
+  extraVolumeMounts:
+    - name: loki-data
+      mountPath: /var/loki
+    - name: loki-rules
+      mountPath: /etc/loki/rules/fake
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      cpu: 400m
+      memory: 384Mi
+
+# Disable distributed microservice components
+backend:
+  replicas: 0
+read:
+  replicas: 0
+write:
+  replicas: 0
+
+# Disable gateway & Memcached caches to conserve memory on t3.small nodes
+gateway:
+  enabled: false
+chunksCache:
+  enabled: false
+resultsCache:
+  enabled: false
+minio:
+  enabled: false
+lokiCanary:
+  enabled: false
+test:
+  enabled: false
+
+monitoring:
+  selfMonitoring:
+    enabled: false
+  serviceMonitor:
+    enabled: false

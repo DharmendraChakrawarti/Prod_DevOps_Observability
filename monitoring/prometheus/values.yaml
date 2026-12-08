@@ -1,0 +1,189 @@
+# ==============================================================
+#  kube-prometheus-stack Helm Values — DC Music
+# ==============================================================
+#  Tuned for AWS free-tier (small resource limits).
+#  Grafana exposed via LoadBalancer (no DNS/TLS needed).
+# ==============================================================
+
+# ---- Grafana Configuration ----
+grafana:
+  # Admin credentials (change in production!)
+  adminUser: admin
+  adminPassword: admin
+
+  # Expose Grafana via LoadBalancer (accessible without DNS)
+  service:
+    type: LoadBalancer
+
+  # Resource limits tuned for modern Grafana (11.x / 13.x)
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 768Mi
+
+  # Auto-discover dashboards from ConfigMaps with label grafana_dashboard=1
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+    datasources:
+      enabled: true
+      defaultDatasourceEnabled: true
+      uid: prometheus
+
+  # Additional datasources (Loki for logs + Alertmanager for alert visibility)
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      uid: loki
+      access: proxy
+      url: http://loki.monitoring.svc.cluster.local:3100
+      isDefault: false
+      jsonData:
+        maxLines: 1000
+    - name: Alertmanager
+      type: alertmanager
+      uid: alertmanager
+      access: proxy
+      url: http://prometheus-kube-prometheus-alertmanager.monitoring.svc.cluster.local:9093
+      isDefault: false
+      jsonData:
+        implementation: prometheus
+
+# ---- Prometheus Configuration ----
+prometheus:
+  prometheusSpec:
+    # Retain metrics for 7 days
+    retention: 7d
+
+    # Resource limits suitable for free tier
+    resources:
+      requests:
+        cpu: 200m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+    # Storage — use emptyDir for free tier (data lost on restart)
+    # For persistence, uncomment the storageSpec below
+    # storageSpec:
+    #   volumeClaimTemplate:
+    #     spec:
+    #       accessModes: ["ReadWriteOnce"]
+    #       resources:
+    #         requests:
+    #           storage: 10Gi
+
+    # ServiceMonitor selector — pick up monitors from all namespaces
+    serviceMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelector: {}
+    serviceMonitorNamespaceSelector: {}
+
+    # PodMonitor selector
+    podMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelector: {}
+    podMonitorNamespaceSelector: {}
+
+    # PrometheusRule selector
+    ruleSelectorNilUsesHelmValues: false
+    ruleSelector: {}
+    ruleNamespaceSelector: {}
+
+# ---- Alertmanager Configuration ----
+alertmanager:
+  enabled: true
+
+  alertmanagerSpec:
+    # Mount Slack webhook secret created by monitoring/install.sh
+    # Secret key: slack-api-url -> /etc/alertmanager/secrets/alertmanager-slack-secret/slack-api-url
+    secrets:
+      - alertmanager-slack-secret
+
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 100m
+        memory: 128Mi
+
+  # Alertmanager routing & Slack notification config
+  # Set SLACK_WEBHOOK_URL before running monitoring/install.sh (no secrets committed in Git)
+  config:
+    global:
+      resolve_timeout: 5m
+
+    route:
+      group_by: ['alertname', 'namespace', 'severity']
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      receiver: 'slack-notifications'
+      routes:
+        # Silence kube-prometheus-stack internal heartbeat/inhibitor alerts
+        - matchers:
+            - alertname =~ "Watchdog|InfoInhibitor"
+          receiver: 'null'
+        - matchers:
+            - severity = critical
+          receiver: 'slack-notifications'
+          repeat_interval: 1h
+        - matchers:
+            - severity = warning
+          receiver: 'slack-notifications'
+          repeat_interval: 4h
+
+    inhibit_rules:
+      # Suppress pod/latency warnings if the backend itself is completely down
+      - source_matchers:
+          - alertname = DCMusicBackendDown
+        target_matchers:
+          - namespace = dcmusic
+          - severity = warning
+        equal: ['namespace']
+
+    receivers:
+      - name: 'null'
+
+      - name: 'slack-notifications'
+        slack_configs:
+          - api_url_file: /etc/alertmanager/secrets/alertmanager-slack-secret/slack-api-url
+            channel: '#dcmusic-alerts'
+            username: 'DC Music Alertmanager'
+            icon_emoji: ':rotating_light:'
+            send_resolved: true
+            color: '{{ if eq .Status "firing" }}{{ if eq .CommonLabels.severity "critical" }}danger{{ else }}warning{{ end }}{{ else }}good{{ end }}'
+            title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}'
+            text: >-
+              {{ range .Alerts }}
+              *Alert:* {{ .Labels.alertname }} ({{ .Labels.severity | default "info" }})
+              *Namespace:* {{ .Labels.namespace | default "cluster" }}
+              *Summary:* {{ .Annotations.summary }}
+              *Description:* {{ .Annotations.description }}
+              {{ end }}
+
+# ---- Node Exporter ----
+nodeExporter:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
+
+# ---- Kube State Metrics ----
+kubeStateMetrics:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
