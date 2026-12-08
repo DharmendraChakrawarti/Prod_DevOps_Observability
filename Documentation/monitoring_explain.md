@@ -203,8 +203,10 @@ Configured in `monitoring/prometheus/values.yaml`:
    - `group_by: ['alertname', 'namespace', 'severity']`, `group_wait: 30s`, `group_interval: 5m`, `send_resolved: true` (sends green recovery message when resolved).
 3. **Inhibition Rules (`inhibit_rules`):**
    If `DCMusicBackendDown` (`critical`) is firing in `namespace: dcmusic`, Alertmanager automatically suppresses any `severity: warning` alerts in `namespace: dcmusic` (like `HighResponseLatency` or `PodNotReady`) so engineers see **1 root-cause page** instead of 5 noisy alerts.
-4. **Zero-Secrets-in-Git Slack Integration (`api_url_file`):**
-   - `alertmanagerSpec.secrets: [alertmanager-slack-secret]` instructs the Prometheus Operator to mount Kubernetes Secret `alertmanager-slack-secret` into `/etc/alertmanager/secrets/alertmanager-slack-secret/slack-api-url`.
+4. **Zero-Secrets-in-Git Slack Integration (`api_url_file` + Jenkins Credential):**
+   - In Jenkins, the webhook URL is stored as a **Secret text** credential with ID `slack-webhook-url` and bound by `Jenkinsfile.infra` (Stage 9) to `SLACK_WEBHOOK_URL` (with a safe fallback if not configured yet).
+   - `monitoring/install.sh` creates/updates the Kubernetes Secret `alertmanager-slack-secret` from `$SLACK_WEBHOOK_URL`.
+   - `alertmanagerSpec.secrets: [alertmanager-slack-secret]` instructs the Prometheus Operator to mount that Secret into `/etc/alertmanager/secrets/alertmanager-slack-secret/slack-api-url`.
    - `slack_configs` reads `api_url_file` from disk instead of embedding a plaintext `api_url` in `values.yaml`.
 
 ---
@@ -250,7 +252,7 @@ Configured in `monitoring/prometheus/values.yaml`:
 **Answer:** By default, `kube-prometheus-stack` restricts Prometheus to its own namespace and Helm release labels. In `monitoring/prometheus/values.yaml`, we configured `serviceMonitorSelectorNilUsesHelmValues: false`, `serviceMonitorSelector: {}`, and `serviceMonitorNamespaceSelector: {}` (and the same for `podMonitor` and `rule` selectors), allowing Prometheus to discover `dcmusic-backend-monitor` across namespaces.
 
 ### Q5. How do you manage Alertmanager Slack credentials securely in GitOps?
-**Answer:** We never commit webhook URLs to `values.yaml`. Instead, `alertmanagerSpec.secrets: [alertmanager-slack-secret]` mounts a Kubernetes Secret at `/etc/alertmanager/secrets/alertmanager-slack-secret/slack-api-url`, and Alertmanager references it via `api_url_file`. In `monitoring/install.sh`, `SLACK_WEBHOOK_URL` populates the secret at deploy time (or creates a safe placeholder if unset so the Alertmanager pod doesn't fail volume mounting).
+**Answer:** We never commit webhook URLs to `values.yaml`. Instead, the webhook URL is stored in Jenkins as a `Secret text` credential (`slack-webhook-url`), injected by `Jenkinsfile.infra` Stage 9 as `SLACK_WEBHOOK_URL`, and written by `monitoring/install.sh` into Kubernetes Secret `alertmanager-slack-secret` (falling back to a placeholder if unset). `alertmanagerSpec.secrets: [alertmanager-slack-secret]` mounts it at `/etc/alertmanager/secrets/alertmanager-slack-secret/slack-api-url`, and Alertmanager reads it via `api_url_file`.
 
 ### Q6. How do you prevent alert fatigue and false Slack pages?
 **Answer:** Three mechanisms in `monitoring/prometheus/values.yaml`:

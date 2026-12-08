@@ -377,13 +377,14 @@ Click **"Save"** at the bottom of the page.
 
 ---
 
-## 7. Phase 4 — Credentials Setup (3 Credentials)
+## 7. Phase 4 — Credentials Setup (4 Credentials)
 
 > ⚠️ The credential IDs MUST match EXACTLY what's in both Jenkinsfiles:
 > ```groovy
 > // In Jenkinsfile & Jenkinsfile.infra:
 > credentialsId: 'aws-credentials'    // ← Must match
 > credentialsId: 'rds-password'       // ← Must match
+> credentialsId: 'slack-webhook-url'  // ← Optional: Alertmanager Slack webhook
 > ```
 
 ### Step 1: Navigate to Credentials
@@ -438,6 +439,22 @@ Click **"Add Credentials"** again:
 
 Click **"Create"**
 
+### Credential 4: Slack Webhook URL (Alertmanager Notifications)
+
+Click **"Add Credentials"** again:
+
+| Field | Value |
+|---|---|
+| **Kind** | `Secret text` *(dropdown)* |
+| **Scope** | `Global` |
+| **ID** | `slack-webhook-url` ⚠️ *Exact match required* |
+| **Description** | `Slack incoming webhook URL for Alertmanager` |
+| **Secret** | `https://hooks.slack.com/services/...` *(your Slack Incoming Webhook URL)* |
+
+Click **"Create"**
+
+> 💡 `Jenkinsfile.infra` Stage 9 injects `slack-webhook-url` as `SLACK_WEBHOOK_URL` into `monitoring/install.sh`, which stores it in the Kubernetes secret `alertmanager-slack-secret`.
+
 ### Step 2: Verify All Credentials Exist
 
 ```
@@ -450,6 +467,7 @@ ID                  Kind                  Description
 aws-credentials     AWS Credentials       AWS IAM keys for EKS/ECR/Terraform
 rds-password        Secret text           RDS MySQL master password
 github-token        Secret text           GitHub PAT for gitops push
+slack-webhook-url   Secret text           Slack incoming webhook URL for Alertmanager
 ```
 
 ---

@@ -326,13 +326,21 @@ Check readiness at `http://localhost:3100/ready` or query logs directly via Graf
 
 ---
 
-## 9. Production Alert Routing (Slack Secret)
+## 9. Production Alert Routing (Jenkins Credential & Slack Secret)
 
 Alertmanager in `monitoring/prometheus/values.yaml` is pre-configured to route `critical` and `warning` alerts (from both Prometheus and Loki Ruler) to `#dcmusic-alerts`, while silencing `Watchdog` and `InfoInhibitor` heartbeats.
 
 The Slack Webhook URL is read from the Kubernetes Secret `alertmanager-slack-secret` (`/etc/alertmanager/secrets/alertmanager-slack-secret/slack-api-url`) so no secrets are stored in Git.
 
-### Set or Rotate the Slack Webhook URL:
+### Option A: Store in Jenkins Credentials (Recommended for CI/CD)
+In Jenkins (**Manage Jenkins → Credentials → System → Global credentials → Add Credentials**):
+- **Kind:** `Secret text`
+- **ID:** `slack-webhook-url`
+- **Secret:** `https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK`
+
+`Jenkinsfile.infra` (Stage 9) automatically binds `slack-webhook-url` to `SLACK_WEBHOOK_URL` and runs `monitoring/install.sh` (falling back to a placeholder secret if the credential isn't created yet).
+
+### Option B: Set or Rotate Manually via `kubectl` / CLI:
 ```bash
 kubectl create secret generic alertmanager-slack-secret \
   --from-literal=slack-api-url="https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK" \
