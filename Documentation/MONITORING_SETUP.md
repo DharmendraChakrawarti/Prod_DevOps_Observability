@@ -1,6 +1,8 @@
-# 📊 Monitoring, Alerting & Centralized Logging Guide — DC Music
+# 📊 Monitoring, Alerting & Centralized Logging Setup — DC Music
 
-> Production-grade observability stack guide for **Prometheus**, **Grafana**, **Alertmanager (Slack)**, **Loki + Promtail**, and Spring Boot Micrometer metrics on AWS EKS (`dcmusic-eks`).
+> Practical setup & configuration reference for **Prometheus**, **Grafana**, **Alertmanager (Slack)**, **Loki + Promtail**, and Spring Boot Micrometer metrics on AWS EKS (`dcmusic-eks`).
+>
+> 🎓 **Want to learn every detail for interviews?** Read the deep-dive companion guide: **[monitoring_explain.md](monitoring_explain.md)**.
 
 ---
 
@@ -122,9 +124,25 @@ kubectl get nodes -o wide
 
 ---
 
-## 3. Prometheus Helm Stack Configuration
+### 3.1 Monitoring Directory Layout
+```text
+monitoring/
+├── install.sh                       # One-shot Helm + K8s secret + rule + dashboard installer
+├── prometheus/
+│   ├── values.yaml                  # kube-prometheus-stack (Grafana, Prometheus, Alertmanager + Slack)
+│   └── alerting-rules.yaml          # PrometheusRule CRD (12 metric & health alerts)
+├── loki/
+│   ├── values.yaml                  # Grafana Loki SingleBinary + Ruler -> Alertmanager
+│   ├── promtail-values.yaml         # Promtail DaemonSet (CRI logs -> Loki + ServiceMonitor)
+│   └── alerting-rules.yaml          # ConfigMap (loki-alert-rules: 4 LogQL alert rules)
+└── grafana/
+    ├── app-dashboard.json           # DC Music Application Dashboard (13 panels: metrics + live logs)
+    └── logs-dashboard.json          # DC Music Logs Dashboard (7 panels: Loki volume, errors, search)
+```
 
-The configuration in [monitoring/prometheus/values.yaml](file:///home/dc/Desktop/Prod_DevOps/monitoring/prometheus/values.yaml) is optimized for stability, AWS cost efficiency, and fast dashboard provisioning:
+### 3.2 Prometheus Helm Stack Configuration
+
+The configuration in [values.yaml](../monitoring/prometheus/values.yaml) is tuned for `2× t3.medium` EKS nodes, AWS LoadBalancer exposure, and Loki/Alertmanager integration:
 
 ```yaml
 grafana:
@@ -134,11 +152,20 @@ grafana:
     type: LoadBalancer
   resources:
     requests:
-      cpu: 100m
+      cpu: 150m
       memory: 256Mi
     limits:
       cpu: 500m
       memory: 768Mi
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      uid: loki
+      url: http://loki.monitoring.svc.cluster.local:3100
+    - name: Alertmanager
+      type: alertmanager
+      uid: alertmanager
+      url: http://prometheus-kube-prometheus-alertmanager.monitoring.svc.cluster.local:9093
   sidecar:
     dashboards:
       enabled: true
@@ -199,7 +226,7 @@ management.metrics.distribution.percentiles.http.server.requests=0.5,0.95,0.99
 ```
 
 ### 5.2 Kubernetes ServiceMonitor
-Managed via [helm/dcmusic/templates/backend-servicemonitor.yaml](file:///home/dc/Desktop/Prod_DevOps/helm/dcmusic/templates/backend-servicemonitor.yaml):
+Managed via [backend-servicemonitor.yaml](../helm/dcmusic/templates/backend-servicemonitor.yaml):
 ```yaml
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
@@ -223,7 +250,7 @@ spec:
 
 ## 6. Custom Alerting Rules Explained
 
-### 6.1 Prometheus Metric Rules (`monitoring/prometheus/alerting-rules.yaml`)
+### 6.1 Prometheus Metric Rules ([alerting-rules.yaml](../monitoring/prometheus/alerting-rules.yaml))
 
 | Alert Name | Condition (PromQL) | Severity | Description |
 |---|---|---|---|
@@ -290,6 +317,12 @@ Visit `http://localhost:9090/targets` to verify all scrape targets are `UP`.
 kubectl port-forward svc/prometheus-kube-prometheus-alertmanager 9093:9093 -n monitoring
 ```
 Visit `http://localhost:9093` to review active alerts and silences.
+
+### 8.4 Access Loki API
+```bash
+kubectl port-forward svc/loki 3100:3100 -n monitoring
+```
+Check readiness at `http://localhost:3100/ready` or query logs directly via Grafana **Explore** (`Loki` datasource).
 
 ---
 

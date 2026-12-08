@@ -116,7 +116,8 @@ Every component of this production infrastructure is documented with runbooks an
 | :--- | :--- |
 | 🎓 **[interview-pov.md](Documentation/interview-pov.md)** | **DevOps Interview Preparation Guide**: Senior/Lead questions, answers, architecture decisions, and real-world STAR war stories. |
 | 🐙 **[ARGOCD_SETUP.md](Documentation/ARGOCD_SETUP.md)** | **GitOps Delivery**: ArgoCD installation (Server-Side Apply), Application CRDs, sync policies, and rollbacks. |
-| 📊 **[MONITORING_SETUP.md](Documentation/MONITORING_SETUP.md)** | **Observability Stack**: Prometheus, Grafana, custom ServiceMonitors, and alert routing. |
+| 📊 **[MONITORING_SETUP.md](Documentation/MONITORING_SETUP.md)** | **Observability Setup Guide**: Architecture diagram, installation, Loki logging, Grafana dashboards, and Slack alert routing. |
+| 🧠 **[monitoring_explain.md](Documentation/monitoring_explain.md)** | **Monitoring & Loki Interview Deep-Dive**: Detailed explanation of every Prometheus, Alertmanager, Loki, Promtail, and `t3.medium` sizing decision + 15 interview Q&As. |
 | ☁️ **[TERRAFORM_SETUP.md](Documentation/TERRAFORM_SETUP.md)** | **Infrastructure as Code**: Multi-AZ VPC, EKS 1.35, AL2023 nodes, and S3 remote state. |
 | 🔄 **[PROJECT_FLOW.md](Documentation/PROJECT_FLOW.md)** | **Architecture & Topology**: End-to-end data flow, network layout, and sequence diagrams. |
 | 🛠️ **[jenkins_implementation.md](Documentation/jenkins_implementation.md)** | **Continuous Integration**: Jenkins stages, tool configuration, SonarQube, and Trivy scans. |
