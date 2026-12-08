@@ -441,7 +441,13 @@ Click **"Create"**
 
 ### Credential 4: Slack Webhook URL (Alertmanager Notifications)
 
-Click **"Add Credentials"** again:
+First, get your Slack Incoming Webhook URL:
+1. Create a `#dcmusic-alerts` channel in your Slack workspace.
+2. Go to [https://api.slack.com/apps](https://api.slack.com/apps) → **Create New App** → **From scratch** (name it e.g. `DC Music Alerts`, choose your workspace).
+3. In the left menu, open **Incoming Webhooks** → toggle **On** → click **Add New Webhook to Workspace**.
+4. Pick `#dcmusic-alerts` → **Allow** → copy the generated `https://hooks.slack.com/services/...` URL.
+
+Then click **"Add Credentials"** in Jenkins:
 
 | Field | Value |
 |---|---|

@@ -332,6 +332,21 @@ Alertmanager in `monitoring/prometheus/values.yaml` is pre-configured to route `
 
 The Slack Webhook URL is read from the Kubernetes Secret `alertmanager-slack-secret` (`/etc/alertmanager/secrets/alertmanager-slack-secret/slack-api-url`) so no secrets are stored in Git.
 
+### How to Get a Slack Incoming Webhook URL:
+1. Create a channel named `#dcmusic-alerts` in your Slack workspace (or use an existing alerts channel).
+2. Open [https://api.slack.com/apps](https://api.slack.com/apps) and click **Create New App** → **From scratch**.
+3. Give the app a name (e.g., `DC Music Alerts`), select your Slack workspace, and click **Create App**.
+4. In the left sidebar, click **Incoming Webhooks** and toggle **Activate Incoming Webhooks** to **On**.
+5. Scroll down and click **Add New Webhook to Workspace**.
+6. Select the `#dcmusic-alerts` channel and click **Allow**.
+7. Copy the generated **Webhook URL** (format: `https://hooks.slack.com/services/T.../B.../...`).
+8. *(Optional)* Verify it works from your terminal:
+   ```bash
+   curl -X POST -H 'Content-type: application/json' \
+     --data '{"text":"DC Music Alertmanager test alert!"}' \
+     https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK
+   ```
+
 ### Option A: Store in Jenkins Credentials (Recommended for CI/CD)
 In Jenkins (**Manage Jenkins → Credentials → System → Global credentials → Add Credentials**):
 - **Kind:** `Secret text`
