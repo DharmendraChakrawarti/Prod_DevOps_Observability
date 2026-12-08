@@ -345,7 +345,7 @@ Once the cluster is **Active**:
 4. **Step 2: Set compute and scaling configuration**:
    - **AMI type**: `Amazon Linux 2023 (AL2023_x86_64_STANDARD)`
    - **Capacity type**: `On-Demand`
-   - **Instance types**: Select `t3.small` (Remove any default like `t3.medium` if you want lowest cost)
+   - **Instance types**: Select `t3.medium` (2 vCPU, 4 GiB RAM — recommended for App + Observability stack)
    - **Disk size**: `20` GiB
    - **Node group scaling configuration**:
      - Minimum size: `1`
@@ -539,7 +539,7 @@ Paste in your browser to access DC Music!
 | 10 | `dcmusic-backend` & `dcmusic-frontend` | ECR | Container image registry | [ ] |
 | 11 | `dcmusic-dev-mysql` | RDS | Managed MySQL database | [ ] |
 | 12 | `dcmusic-eks` | EKS | Kubernetes Cluster | [ ] |
-| 13 | `dcmusic-eks-general` | EKS Node Group | 2 × `t3.small` worker nodes | [ ] |
+| 13 | `dcmusic-eks-general` | EKS Node Group | 2 × `t3.medium` worker nodes | [ ] |
 | 14 | `aws-load-balancer-controller` | Helm / EKS | Provisions AWS ALBs for Ingress | [ ] |
 
 ---

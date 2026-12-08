@@ -29,7 +29,7 @@
 | **AWS Account ID** | `328159054985` |
 | **AWS Region** | `ap-south-1` (Mumbai) |
 | **Kubernetes Version** | `1.35` |
-| **Node Group** | 2× `t3.small` (Amazon Linux 2023 - `AL2023_x86_64_STANDARD`) |
+| **Node Group** | 2× `t3.medium` (Amazon Linux 2023 - `AL2023_x86_64_STANDARD`) |
 | **Authentication Mode** | `API_AND_CONFIG_MAP` |
 | **Namespaces** | `dcmusic` (App), `monitoring` (Prometheus/Grafana), `argocd` (GitOps), `kube-system` |
 

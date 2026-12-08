@@ -1,7 +1,7 @@
 # ==============================================================
 #  kube-prometheus-stack Helm Values — DC Music
 # ==============================================================
-#  Tuned for AWS free-tier (small resource limits).
+#  Tuned for AWS EKS t3.medium nodes (2 vCPU, 4 GiB RAM per node).
 #  Grafana exposed via LoadBalancer (no DNS/TLS needed).
 # ==============================================================
 
@@ -18,7 +18,7 @@ grafana:
   # Resource limits tuned for modern Grafana (11.x / 13.x)
   resources:
     requests:
-      cpu: 100m
+      cpu: 150m
       memory: 256Mi
     limits:
       cpu: 500m
@@ -61,14 +61,14 @@ prometheus:
     # Retain metrics for 7 days
     retention: 7d
 
-    # Resource limits suitable for free tier
+    # Resource limits tuned for t3.medium EKS nodes
     resources:
       requests:
-        cpu: 200m
-        memory: 256Mi
-      limits:
-        cpu: 500m
+        cpu: 250m
         memory: 512Mi
+      limits:
+        cpu: 750m
+        memory: 1Gi
 
     # Storage — use emptyDir for free tier (data lost on restart)
     # For persistence, uncomment the storageSpec below
@@ -108,10 +108,10 @@ alertmanager:
     resources:
       requests:
         cpu: 50m
-        memory: 64Mi
+        memory: 96Mi
       limits:
-        cpu: 100m
-        memory: 128Mi
+        cpu: 150m
+        memory: 192Mi
 
   # Alertmanager routing & Slack notification config
   # Set SLACK_WEBHOOK_URL before running monitoring/install.sh (no secrets committed in Git)

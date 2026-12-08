@@ -394,7 +394,7 @@ flowchart TD
     TRAFFIC --> HPA_FE
     HPA_BE -->|"More pods needed\nthan nodes can fit"| CA
     HPA_FE -->|"More pods needed\nthan nodes can fit"| CA
-    CA -->|"Adds t3.small\nnodes"| NEW_NODE["New EKS Node"]
+    CA -->|"Adds t3.medium\nnodes"| NEW_NODE["New EKS Node"]
     PDB_BE -->|"Ensures at least 1 pod\nduring disruption"| SAFE["Zero-Downtime\nGuaranteed ✅"]
     PDB_FE --> SAFE
 ```
@@ -406,13 +406,13 @@ flowchart TD
 | Resource | Monthly Cost | Free Tier? |
 |---|---|---|
 | EKS Control Plane | ~$73 | ❌ No |
-| 2× t3.small Nodes | ~$33 | ❌ No |
+| 2× t3.medium Nodes | ~$65 | ❌ No |
 | NAT Gateway | ~$32 | ❌ No |
 | ALB | ~$22 | ❌ No |
 | RDS db.t3.micro | ~$0 | ✅ Yes (12 months) |
 | ECR (500MB) | ~$0 | ✅ Yes |
 | S3 (TF state) | ~$0.01 | ✅ Yes |
-| **TOTAL** | **~$160/mo** | |
+| **TOTAL** | **~$192/mo** | |
 
 > **💡 Cost Saving Tips:**
 > - Run `terraform destroy` when not using the cluster

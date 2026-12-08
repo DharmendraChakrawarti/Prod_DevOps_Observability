@@ -9,9 +9,9 @@
 #    - IAM Role for AWS Load Balancer Controller (IRSA)
 #
 #  COST NOTES (ap-south-1):
-#    - EKS control plane:  ~$0.10/hr = ~$73/mo  ← NOT free tier!
-#    - t3.small nodes x2:  ~$0.023/hr each = ~$33/mo
-#    - t2.micro is too small for EKS (OOM); t3.small is minimum
+#    - EKS control plane:   ~$0.10/hr = ~$73/mo  ← NOT free tier!
+#    - t3.medium nodes x2:  ~$0.045/hr each = ~$65/mo (2 vCPU, 4 GiB RAM, 17 pods/node)
+#    - Sized for App + Prometheus + Alertmanager + Loki + Promtail + Grafana + ArgoCD
 # =============================================================
 
 data "aws_partition" "current" {}

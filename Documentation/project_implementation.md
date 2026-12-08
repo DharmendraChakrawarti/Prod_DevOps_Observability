@@ -302,13 +302,13 @@ make dev-down
 |---|---|---|
 | **vpc** | VPC, 2 public subnets, 2 private subnets, IGW, NAT Gateway, route tables | \$32/mo (NAT GW) |
 | **iam** | EKS Cluster IAM role, Node Group IAM role | Free |
-| **eks** | EKS cluster (v1.35), managed node group (2× t3.small AL2023), add-ons, OIDC provider, LB controller role | \$73/mo (control plane) + \$33/mo (nodes) |
+| **eks** | EKS cluster (v1.35), managed node group (2× t3.medium AL2023), add-ons, OIDC provider, LB controller role | \$73/mo (control plane) + \$65/mo (nodes) |
 | **ecr** | 2 ECR repositories (backend + frontend) | ~\$0 |
 | **rds** | MySQL 8.0 (db.t3.micro), encrypted, 7-day backups | Free (12 months) |
 | **security** | EKS cluster SG, node SG, RDS SG | Free |
 
 > [!WARNING]
-> **EKS control plane costs ~\$73/month** — this is NOT covered by Free Tier. The total infrastructure costs ~\$138-160/month. Run `terraform destroy` when not actively using the cluster to avoid charges.
+> **EKS control plane costs ~\$73/month** — this is NOT covered by Free Tier. The total infrastructure costs ~\$170-192/month. Run `terraform destroy` when not actively using the cluster to avoid charges.
 
 ### 5.2 — Configure Variables
 
@@ -329,7 +329,7 @@ project_name        = "dcmusic"
 environment         = "dev"
 cluster_name        = "dcmusic-eks"
 kubernetes_version  = "1.35"
-node_instance_types = ["t3.small"]   # t2.micro too small for EKS
+node_instance_types = ["t3.medium"]  # 2 vCPU, 4 GiB RAM per node (17 pods/node)
 node_desired_size   = 2
 node_min_size       = 1
 node_max_size       = 3

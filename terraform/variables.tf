@@ -63,9 +63,9 @@ variable "kubernetes_version" {
 }
 
 variable "node_instance_types" {
-  description = "EC2 instance types for EKS worker nodes (t3.small minimum for EKS)"
+  description = "EC2 instance types for EKS worker nodes (t3.medium recommended for observability + app)"
   type        = list(string)
-  default     = ["t3.small"] # t2.micro is too small for EKS workloads
+  default     = ["t3.medium"]
 }
 
 variable "node_desired_size" {

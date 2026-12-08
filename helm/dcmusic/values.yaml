@@ -29,10 +29,10 @@ backend:
   resources:
     requests:
       memory: "256Mi"
-      cpu: "150m"
+      cpu: "250m"
     limits:
-      memory: "512Mi"
-      cpu: "500m"
+      memory: "768Mi"
+      cpu: "750m"
 
   livenessProbe:
     httpGet:

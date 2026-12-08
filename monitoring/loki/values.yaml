@@ -1,7 +1,7 @@
 # ==============================================================
 #  Grafana Loki Helm Values (SingleBinary) — DC Music
 # ==============================================================
-#  Tuned for AWS EKS t3.small nodes (lightweight resource footprint).
+#  Tuned for AWS EKS t3.medium nodes (2 vCPU, 4 GiB RAM per node).
 #  Uses emptyDir storage (no EBS CSI / PVC required) and connects
 #  Loki's Ruler directly to Prometheus Alertmanager for LogQL alerts.
 # ==============================================================
@@ -33,9 +33,9 @@ loki:
 
   limits_config:
     retention_period: 168h   # 7 days (matches Prometheus retention)
-    ingestion_rate_mb: 8
-    ingestion_burst_size_mb: 16
-    max_query_series: 1000
+    ingestion_rate_mb: 16
+    ingestion_burst_size_mb: 32
+    max_query_series: 2000
 
   compactor:
     working_directory: /var/loki/compactor
@@ -84,11 +84,11 @@ singleBinary:
 
   resources:
     requests:
-      cpu: 100m
-      memory: 192Mi
+      cpu: 150m
+      memory: 256Mi
     limits:
-      cpu: 400m
-      memory: 384Mi
+      cpu: 500m
+      memory: 512Mi
 
 # Disable distributed microservice components
 backend:
@@ -98,7 +98,7 @@ read:
 write:
   replicas: 0
 
-# Disable gateway & Memcached caches to conserve memory on t3.small nodes
+# Disable gateway & Memcached caches for simple SingleBinary deployment
 gateway:
   enabled: false
 chunksCache:

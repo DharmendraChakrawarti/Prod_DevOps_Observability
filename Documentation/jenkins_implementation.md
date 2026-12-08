@@ -208,15 +208,15 @@ Before starting, verify you have **ALL** of these:
 | Project Name | `dcmusic` — used for ECR repos, namespaces, Helm release |
 | EKS Cluster Name | `dcmusic-eks` — referenced in kubeconfig commands |
 | RDS Instance | `db.t3.micro` (Free Tier, 1-day backup retention) |
-| EKS Node Type | `t3.small` (2 vCPU, 2GB RAM — minimum for EKS) |
+| EKS Node Type | `t3.medium` (2 vCPU, 4GB RAM — 17 pods/node for App + Observability) |
 | Kubernetes Version | `1.35` |
 | Node OS / AMI | `AL2023_x86_64_STANDARD` (Amazon Linux 2023) |
 
 > ⚠️ **COST WARNING**: EKS is NOT free tier. Expected costs:
 > - EKS control plane: ~$73/month
 > - NAT Gateway: ~$32/month
-> - t3.small nodes (×2): ~$30/month
-> - **Total: ~$135-160/month**
+> - t3.medium nodes (×2): ~$65/month
+> - **Total: ~$170-192/month**
 
 ---
 
