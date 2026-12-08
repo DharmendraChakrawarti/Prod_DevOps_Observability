@@ -224,11 +224,12 @@ Three Jenkins pipelines manage the full infrastructure lifecycle:
 |---------------|------|-------------|
 | `aws-credentials` | AWS Credentials | AWS Access Key + Secret Access Key |
 | `rds-password` | Secret text | RDS master password |
+| `slack-webhook-url` | Secret text | *(Optional)* Slack incoming webhook for Alertmanager |
 
-### Jenkinsfile.infra — Provision Pipeline (8 stages)
+### Jenkinsfile.infra — Provision Pipeline (10 stages)
 
 ```
-Checkout → Setup Remote State → Init (S3) → Validate → Plan → Approval (30m) → Apply → Kubeconfig
+Checkout → Setup Remote State → Init (S3) → Validate → Plan → Approval (30m) → Apply → Kubeconfig → Monitoring Stack → ArgoCD GitOps
 ```
 
 | Stage | What it does |
@@ -240,6 +241,8 @@ Checkout → Setup Remote State → Init (S3) → Validate → Plan → Approval
 | **Manual Approval** | 30-minute timeout; prevents accidental infra changes |
 | **Terraform Apply** | Applies the saved plan file |
 | **Update Kubeconfig** | Configures kubectl on Jenkins agent + prints command for local dev |
+| **Deploy Monitoring Stack** | Runs `monitoring/install.sh` (Prometheus, Alertmanager + Slack, Loki, Promtail, Grafana) |
+| **Deploy ArgoCD GitOps Stack** | Runs `gitops/argocd/install.sh` and applies `gitops/apps/dcmusic-dev.yaml` |
 
 **Setup in Jenkins:**
 1. Create a new **Pipeline** job

@@ -30,7 +30,7 @@ This project uses **three specialized Jenkins pipelines**:
 
 | File | Job Name | Purpose | Stages | When to Run | Trigger |
 |---|---|---|---|---|---|
-| `Jenkinsfile.infra` | `dcmusic-infra` | Create/update AWS infrastructure (VPC, EKS 1.35 on AL2023, RDS, ECR, IAM) using Terraform | **8 stages** | First time + when infra changes needed | **Manual only** (interactive approval gate) |
+| `Jenkinsfile.infra` | `dcmusic-infra` | Create/update AWS infrastructure (VPC, EKS 1.35 on AL2023, RDS, ECR, IAM) + Monitoring & ArgoCD | **10 stages** | First time + when infra changes needed | **Manual only** (interactive approval gate) |
 | `Jenkinsfile` | `dcmusic-app` | Build → Test → Docker → Trivy scan → ECR → Dynamic RDS Fetch → Helm Deploy to EKS → Verify | **10 stages** | Every code change | **Automatic** (GitHub Webhook) or manual |
 | `Jenkinsfile.infra.delete` | `dcmusic-infra-delete` | Safely teardown all AWS infrastructure resources using Terraform destroy | **5 stages** | When decommissioning cluster | **Manual only** (requires typing cluster name to confirm) |
 
@@ -675,7 +675,7 @@ cd /home/dc/Desktop/Prod_DevOps
 
 # Initialize git if not already done
 git init
-git remote add origin https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git
+git remote add origin https://github.com/DharmendraChakrawarti/Prod_DevOps_Observability.git
 
 # Add all files and push
 git add .
@@ -714,7 +714,7 @@ On the configuration page, fill in these sections:
 |---|---|
 | **Definition** | `Pipeline script from SCM` |
 | **SCM** | `Git` |
-| **Repository URL** | `https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git` |
+| **Repository URL** | `https://github.com/DharmendraChakrawarti/Prod_DevOps_Observability.git` |
 | **Credentials** | Leave blank (public repo) or select GitHub credentials |
 | **Branch Specifier** | `*/main` |
 | **Script Path** | `Jenkinsfile.infra` ⚠️ *Not `Jenkinsfile`!* |
@@ -969,7 +969,7 @@ git push origin main
 |---|---|
 | **Definition** | `Pipeline script from SCM` |
 | **SCM** | `Git` |
-| **Repository URL** | `https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git` |
+| **Repository URL** | `https://github.com/DharmendraChakrawarti/Prod_DevOps_Observability.git` |
 | **Branch Specifier** | `*/main` |
 | **Script Path** | `Jenkinsfile` ⚠️ *Not `Jenkinsfile.infra`!* |
 

@@ -136,8 +136,8 @@ For local development without AWS cloud infrastructure:
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git
-cd Prod_DevOps_ArgoCD
+git clone https://github.com/DharmendraChakrawarti/Prod_DevOps_Observability.git
+cd Prod_DevOps_Observability
 
 # 2. Start services in background
 docker-compose up --build -d

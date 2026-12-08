@@ -138,8 +138,8 @@ echo "✅ Jumper host initialization complete!"
 
 1. Clone the repository directly to your Jumper host:
    ```bash
-   git clone https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git
-   cd Prod_DevOps_ArgoCD
+   git clone https://github.com/DharmendraChakrawarti/Prod_DevOps_Observability.git
+   cd Prod_DevOps_Observability
    ```
 
 2. Run common operations directly from the jumper:

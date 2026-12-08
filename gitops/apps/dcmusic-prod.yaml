@@ -19,7 +19,7 @@ spec:
   project: default
 
   source:
-    repoURL: https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git
+    repoURL: https://github.com/DharmendraChakrawarti/Prod_DevOps_Observability.git
     targetRevision: main
     path: helm/dcmusic
     helm:

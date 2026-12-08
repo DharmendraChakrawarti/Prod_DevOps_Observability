@@ -2,16 +2,18 @@
 //  JENKINSFILE.INFRA — Infrastructure Pipeline for DC Music
 // =============================================================
 //
-//  WHAT THIS PIPELINE DOES (8 stages):
-//  ------------------------------------
-//  1. Checkout              → Pulls code from GitHub
-//  2. Setup Remote State    → Creates S3 bucket for state storage (idempotent)
-//  3. Terraform Init        → Initializes Terraform with S3 backend
-//  4. Terraform Validate    → Validates syntax and configuration
-//  5. Terraform Plan        → Creates an execution plan (saved to file)
-//  6. Manual Approval       → Waits for human review before applying (30 min timeout)
-//  7. Terraform Apply       → Applies the saved plan
-//  8. Update Kubeconfig     → Configures kubectl for the new EKS cluster
+//  WHAT THIS PIPELINE DOES (10 stages):
+//  -------------------------------------
+//  1.  Checkout                  → Pulls code from GitHub
+//  2.  Setup Remote State        → Creates S3 bucket for state storage (idempotent)
+//  3.  Terraform Init            → Initializes Terraform with S3 backend
+//  4.  Terraform Validate        → Validates syntax and configuration
+//  5.  Terraform Plan            → Creates an execution plan (saved to file)
+//  6.  Manual Approval           → Waits for human review before applying (30 min timeout)
+//  7.  Terraform Apply           → Applies the saved plan
+//  8.  Update Kubeconfig         → Configures kubectl for the new EKS cluster
+//  9.  Deploy Monitoring Stack   → Installs Prometheus, Alertmanager (Slack), Loki, Promtail & Grafana
+//  10. Deploy ArgoCD GitOps Stack→ Installs ArgoCD & registers dcmusic-dev Application CRD
 //
 //  PURPOSE:
 //  --------

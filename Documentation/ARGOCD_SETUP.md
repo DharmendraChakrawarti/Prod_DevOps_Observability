@@ -42,7 +42,7 @@ GitOps is an operational framework where **Git is the single source of truth** f
                                               │
                                               ▼
                                    GitHub Repository
-             https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git
+             https://github.com/DharmendraChakrawarti/Prod_DevOps_Observability.git
                                               │
   ┌───────────────────────────────────────────┴─────────────────────────────────────────────┐
   │                                                                                         │
@@ -170,7 +170,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git
+    repoURL: https://github.com/DharmendraChakrawarti/Prod_DevOps_Observability.git
     targetRevision: main
     path: helm/dcmusic
     helm:
@@ -302,7 +302,7 @@ kubectl get application dcmusic-dev -n argocd -o yaml | grep -A 5 "conditions:"
 ```
 If the repository is private, register credentials:
 ```bash
-argocd repo add https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git \
+argocd repo add https://github.com/DharmendraChakrawarti/Prod_DevOps_Observability.git \
     --username <GITHUB_USERNAME> \
     --password <GITHUB_TOKEN>
 ```

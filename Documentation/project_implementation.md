@@ -670,7 +670,7 @@ First, update the ArgoCD application manifest with your Git repo URL:
 # Edit the ArgoCD application manifest
 nano gitops/apps/dcmusic-dev.yaml
 # Change spec.source.repoURL to YOUR GitHub repository URL
-# e.g., https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git
+# e.g., https://github.com/DharmendraChakrawarti/Prod_DevOps_Observability.git
 ```
 
 Then apply:
@@ -871,7 +871,7 @@ sudo -u jenkins trivy --version
 3. Type: **Pipeline**
 4. Pipeline Definition: **Pipeline script from SCM**
    - SCM: **Git**
-   - Repository URL: `https://github.com/DharmendraChakrawarti/Prod_DevOps_ArgoCD.git`
+   - Repository URL: `https://github.com/DharmendraChakrawarti/Prod_DevOps_Observability.git`
    - Branch: `*/main`
    - Script Path: `Jenkinsfile`
 5. Build Triggers: Check **"GitHub hook trigger for GITScm polling"**
