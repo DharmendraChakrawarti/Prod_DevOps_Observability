@@ -283,7 +283,7 @@ pipeline {
 
                     sh """
                         # Update image tags in Helm values
-                        sed -i 's|tag: ".*"|tag: "${env.BUILD_NUMBER}"|g' helm/dcmusic/values.yaml
+                        sed -i 's|tag: .*|tag: "${env.BUILD_NUMBER}"|g' helm/dcmusic/values.yaml
 
                         # Update ECR repo placeholder if present
                         sed -i 's|ACCOUNT_ID.dkr.ecr|${env.AWS_ACCOUNT_ID}.dkr.ecr|g' helm/dcmusic/values.yaml

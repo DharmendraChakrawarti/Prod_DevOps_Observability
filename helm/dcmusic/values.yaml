@@ -19,7 +19,7 @@ backend:
 
   image:
     repository: 328159054985.dkr.ecr.ap-south-1.amazonaws.com/dcmusic-backend
-    tag: latest
+    tag: "latest"
     pullPolicy: IfNotPresent
 
   service:
@@ -95,7 +95,7 @@ frontend:
 
   image:
     repository: 328159054985.dkr.ecr.ap-south-1.amazonaws.com/dcmusic-frontend
-    tag: latest
+    tag: "latest"
     pullPolicy: IfNotPresent
 
   service:
