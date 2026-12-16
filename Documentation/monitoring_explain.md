@@ -258,8 +258,9 @@ Configured in `monitoring/prometheus/values.yaml`:
 ### Q6. How do you prevent alert fatigue and false Slack pages?
 **Answer:** Three mechanisms in `monitoring/prometheus/values.yaml`:
 1. **Heartbeat Silencing:** Route `Watchdog` and `InfoInhibitor` to the `'null'` receiver so `kube-prometheus-stack` doesn't spam Slack.
-2. **Inhibition Rules:** When `DCMusicBackendDown` (`critical`) fires, Alertmanager suppresses downstream `warning` alerts in `dcmusic` (like high latency or pod not ready) so engineers get one root-cause alert.
-3. **Grouping & `for` durations:** Alerts require sustained breaches (`for: 1m–5m`) and are grouped by `['alertname', 'namespace', 'severity']` with `group_wait: 30s`.
+2. **Managed EKS Control-Plane Overrides:** Disable `kubeControllerManager`, `kubeScheduler`, `kubeEtcd`, and `kubeProxy` scrapers + default rules in `monitoring/prometheus/values.yaml` because AWS EKS manages the control plane outside worker nodes (preventing false `KubeControllerManagerDown` / `KubeSchedulerDown` pages).
+3. **Inhibition Rules:** When `DCMusicBackendDown` (`critical`) fires, Alertmanager suppresses downstream `warning` alerts in `dcmusic` (like high latency or pod not ready) so engineers get one root-cause alert.
+4. **Grouping & `for` durations:** Alerts require sustained breaches (`for: 1m–5m`) and are grouped by `['alertname', 'namespace', 'severity']` with `group_wait: 30s`.
 
 ### Q7. How does Loki generate alerts from logs, and how do they reach Slack?
 **Answer:** We enabled `loki.rulerConfig` with `enable_alertmanager_v2: true` pointing to `http://prometheus-kube-prometheus-alertmanager.monitoring.svc.cluster.local:9093`, and mounted `ConfigMap/loki-alert-rules` at `/etc/loki/rules/fake`. Loki Ruler evaluates 4 LogQL rules every minute (`BackendHighErrorLogs`, `BackendExceptionSpike`, `DatabaseConnectionLogErrors`, `FrontendNginx5xxLogs`) and pushes firing alerts to the exact same Alertmanager -> Slack pipeline as Prometheus.

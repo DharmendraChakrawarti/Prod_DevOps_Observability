@@ -187,3 +187,24 @@ kubeStateMetrics:
     limits:
       cpu: 100m
       memory: 64Mi
+
+# ---- Managed EKS Control Plane Overrides ----
+# AWS EKS manages control-plane components outside worker nodes (and kube-proxy
+# binds metrics to localhost). Disabling these prevents false-positive
+# KubeControllerManagerDown / KubeSchedulerDown / KubeProxyDown alerts.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+defaultRules:
+  create: true
+  rules:
+    kubeControllerManager: false
+    kubeScheduler: false
+    etcd: false
+    kubeProxy: false
