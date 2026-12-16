@@ -29,13 +29,15 @@ if aws eks describe-cluster --name "$CLUSTER_NAME" --region "$REGION" >/dev/null
     echo "🔧 Connecting to EKS cluster via kubeconfig..."
     aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$REGION" 2>/dev/null || true
 
-    echo "🗑️ Deleting Kubernetes LoadBalancer services in ${PROJECT_NAME}, monitoring & argocd..."
+    echo "🗑️ Deleting ArgoCD apps, Ingresses, and Kubernetes LoadBalancer services..."
+    kubectl delete application -n argocd --all --timeout=60s 2>/dev/null || true
+    kubectl delete ingress -n "${PROJECT_NAME}" --all --timeout=60s 2>/dev/null || true
     kubectl delete svc -n "${PROJECT_NAME}" --all --timeout=60s 2>/dev/null || true
     kubectl delete svc -n monitoring --all --timeout=60s 2>/dev/null || true
     kubectl delete svc -n argocd --all --timeout=60s 2>/dev/null || true
 
-    echo "⏳ Waiting 20s for AWS to de-register Load Balancers..."
-    sleep 20
+    echo "⏳ Waiting 45s for AWS to de-register Load Balancers and release ENIs..."
+    sleep 45
 else
     echo "ℹ️ Cluster ${CLUSTER_NAME} not found or already deleted. Skipping kubectl cleanup."
 fi
@@ -100,7 +102,14 @@ if [ -n "$VPC_ID" ] && [ "$VPC_ID" != "None" ]; then
                 sleep 3
             fi
             echo "   Deleting ENI $eni_id..."
-            aws ec2 delete-network-interface --network-interface-id "$eni_id" --region "$REGION" 2>/dev/null || true
+            for attempt in {1..4}; do
+                if aws ec2 delete-network-interface --network-interface-id "$eni_id" --region "$REGION" 2>/dev/null; then
+                    echo "   ✅ Deleted ENI $eni_id"
+                    break
+                else
+                    sleep 3
+                fi
+            done
         done
         sleep 5
     else

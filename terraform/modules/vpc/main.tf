@@ -70,6 +70,10 @@ resource "aws_subnet" "public" {
     "kubernetes.io/role/elb"                     = "1"
     "kubernetes.io/cluster/${var.cluster_name}"  = "shared"
   }
+
+  timeouts {
+    delete = "4m"
+  }
 }
 
 # --- Private Subnets (EKS nodes + RDS go here) ---
@@ -84,6 +88,10 @@ resource "aws_subnet" "private" {
     Name                                            = "${var.project_name}-${var.environment}-private-${count.index + 1}"
     "kubernetes.io/role/internal-elb"                = "1"
     "kubernetes.io/cluster/${var.cluster_name}"      = "shared"
+  }
+
+  timeouts {
+    delete = "4m"
   }
 }
 
