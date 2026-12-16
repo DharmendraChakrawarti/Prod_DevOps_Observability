@@ -126,6 +126,7 @@ Every component of this production infrastructure is documented with runbooks an
 | 🧹 **[cleanup.md](Documentation/cleanup.md)** | **Teardown Runbook**: Pre-destroy cleanup script and VPC hang prevention. |
 | 🩺 **[troubleshoot.md](Documentation/troubleshoot.md)** | **Troubleshooting Catalog**: Root-cause analysis and fixes for 25+ real-world production errors. |
 | 📖 **[project_implementation.md](Documentation/project_implementation.md)** | **Technical Deep-Dive**: Manifests, Helm configuration, Dockerfiles, and services. |
+| 📸 **[Screenshot.md](Documentation/Screenshot.md)** | **Screenshots Gallery**: Visual showcase of the DC Music app, Jenkins pipelines, ArgoCD, and Grafana dashboards. |
 | 📝 **[manual_guide.md](Documentation/manual_guide.md)** | **Manual Runbook**: Fallback instructions for manual deployments and CLI commands. |
 
 ---

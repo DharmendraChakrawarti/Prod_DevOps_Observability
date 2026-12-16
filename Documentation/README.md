@@ -20,4 +20,5 @@ Welcome to the centralized documentation index for the **DC Music Production Dev
 | [cleanup.md](cleanup.md) | **Teardown Runbook**: Pre-destroy cleanup script, VPC hang prevention, and emergency unstick instructions. |
 | [troubleshoot.md](troubleshoot.md) | **Troubleshooting Catalog**: Root-cause analysis and resolutions for 24+ real-world DevOps errors encountered and solved. |
 | [project_implementation.md](project_implementation.md) | **Technical Deep-Dive**: Implementation details for Docker, Helm, Kubernetes manifests, and application services. |
+| [Screenshot.md](Screenshot.md) | **Platform & Pipeline Screenshots**: Visual gallery of DC Music app, Jenkins CI/CD, ArgoCD GitOps, and Grafana dashboards. |
 | [manual_guide.md](manual_guide.md) | **Manual Runbook**: Fallback instructions for manual deployments and CLI commands. |
