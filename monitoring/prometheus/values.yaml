@@ -160,6 +160,7 @@ alertmanager:
             send_resolved: true
             color: '{{ if eq .Status "firing" }}{{ if eq .CommonLabels.severity "critical" }}danger{{ else }}warning{{ end }}{{ else }}good{{ end }}'
             title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}'
+            title_link: '{{ .ExternalURL }}/alerting/groups'
             text: >-
               {{ range .Alerts }}
               *Alert:* {{ .Labels.alertname }} ({{ .Labels.severity | default "info" }})

@@ -96,12 +96,36 @@ kubectl create configmap dcmusic-logs-dashboard \
     --dry-run=client -o yaml | kubectl apply -f -
 kubectl label configmap dcmusic-logs-dashboard -n monitoring grafana_dashboard="1" --overwrite
 
-# Step 10: Ensure Grafana reloads datasources & dashboards immediately
+# Step 10: Resolve Grafana LoadBalancer URL and wire Slack alert links to Grafana
+echo "🔗 Resolving Grafana LoadBalancer URL for Slack alert links..."
+GRAFANA_URL=""
+for _ in $(seq 1 12); do
+    GRAFANA_URL=$(kubectl get svc prometheus-grafana -n monitoring -o jsonpath='{.status.loadBalancer.ingress[0].hostname}' 2>/dev/null || true)
+    if [ -z "${GRAFANA_URL}" ]; then
+        GRAFANA_URL=$(kubectl get svc prometheus-grafana -n monitoring -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || true)
+    fi
+    if [ -n "${GRAFANA_URL}" ]; then
+        break
+    fi
+    sleep 5
+done
+
+if [ -n "${GRAFANA_URL}" ]; then
+    echo "🔗 Updating Alertmanager externalUrl to http://${GRAFANA_URL}..."
+    helm upgrade prometheus prometheus-community/kube-prometheus-stack \
+        -n monitoring \
+        -f "${SCRIPT_DIR}/prometheus/values.yaml" \
+        --set-string "alertmanager.alertmanagerSpec.externalUrl=http://${GRAFANA_URL}" \
+        --wait --timeout 300s
+else
+    GRAFANA_URL="pending"
+fi
+
+# Step 11: Ensure Grafana reloads datasources & dashboards immediately
 echo "🔄 Reloading Grafana deployment to sync datasources and dashboards..."
 kubectl rollout restart deployment prometheus-grafana -n monitoring 2>/dev/null || true
 
-# Step 11: Show access info
-GRAFANA_URL=$(kubectl get svc prometheus-grafana -n monitoring -o jsonpath='{.status.loadBalancer.ingress[0].hostname}' 2>/dev/null || echo "pending")
+# Step 12: Show access info
 
 echo ""
 echo "✅ ============================================"
