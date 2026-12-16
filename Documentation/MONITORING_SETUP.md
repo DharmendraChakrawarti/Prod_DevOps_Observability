@@ -188,6 +188,7 @@ prometheus:
 - **LoadBalancer Service:** Exposes Grafana publicly without requiring an Ingress Controller or Route53 domain.
 - **Sidecar Auto-Discovery:** Grafana automatically imports any ConfigMap with the label `grafana_dashboard: "1"`.
 - **Global ServiceMonitor Selector:** Allows Prometheus to discover ServiceMonitors in the `dcmusic` namespace.
+- **Managed EKS Overrides:** `kubeControllerManager`, `kubeScheduler`, `kubeEtcd`, and `kubeProxy` scrapers/default rules are disabled so EKS doesn't fire false control-plane alerts.
 
 ---
 
@@ -328,7 +329,7 @@ Check readiness at `http://localhost:3100/ready` or query logs directly via Graf
 
 ## 9. Production Alert Routing (Jenkins Credential & Slack Secret)
 
-Alertmanager in `monitoring/prometheus/values.yaml` is pre-configured to route `critical` and `warning` alerts (from both Prometheus and Loki Ruler) to `#dcmusic-alerts`, while silencing `Watchdog` and `InfoInhibitor` heartbeats.
+Alertmanager in `monitoring/prometheus/values.yaml` is pre-configured to route `critical` and `warning` alerts (from both Prometheus and Loki Ruler) to `#dcmusic-alerts`, while silencing `Watchdog` and `InfoInhibitor` heartbeats. Slack notification links (`title_link`) point to `{{ .ExternalURL }}/alerting/groups?alertmanager=Alertmanager`, and `monitoring/install.sh` automatically sets `externalUrl` to Grafana's LoadBalancer URL so clicking any Slack alert opens Grafana's Alertmanager view directly.
 
 The Slack Webhook URL is read from the Kubernetes Secret `alertmanager-slack-secret` (`/etc/alertmanager/secrets/alertmanager-slack-secret/slack-api-url`) so no secrets are stored in Git.
 

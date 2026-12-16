@@ -148,25 +148,28 @@ echo "✅ Pre-destroy cleanup complete! Safe to run Jenkinsfile.infra.delete or 
 
 ## How Jenkinsfile.infra.delete Automates Teardown
 
-In `Jenkinsfile.infra.delete`, this cleanup is automated in **Stage 6 (Terraform Destroy)**:
+In `Jenkinsfile.infra.delete`, this cleanup is automated in **Stage 6 (Terraform Destroy)** using `scripts/pre-destroy-cleanup.sh` and `4m` subnet delete timeouts in `terraform/modules/vpc/main.tf`:
 
 ```groovy
 stage('Terraform Destroy') {
     steps {
         withCredentials([...]) {
-            // Step A: Clean up Kubernetes LoadBalancers so AWS ELB ENIs detach cleanly
-            echo '🧹 Cleaning up Kubernetes LoadBalancers to release VPC subnets...'
-            sh """
-                aws eks update-kubeconfig --name ${EKS_CLUSTER_NAME} --region ${AWS_REGION} || true
-                kubectl delete svc --all -n ${PROJECT_NAME} --timeout=60s || true
-                kubectl delete svc --all -n monitoring --timeout=60s || true
-            """
+            // Step A: Delete ArgoCD apps, Ingresses, Services, ELBs, ENIs & SGs
+            sh '''
+                chmod +x scripts/pre-destroy-cleanup.sh
+                ./scripts/pre-destroy-cleanup.sh || true
+            '''
 
-            // Step B: Terraform applies the destroy plan
+            // Step B: Run destroy; if lingering ENIs cause a 4m subnet timeout, re-run cleanup & retry
             dir('terraform') {
-                echo '💥 Destroying infrastructure...'
-                sh 'terraform apply -auto-approve tfplan-destroy'
-                echo '✅ All infrastructure has been destroyed.'
+                sh '''
+                    if ! terraform apply -auto-approve tfplan-destroy; then
+                        cd ..
+                        ./scripts/pre-destroy-cleanup.sh || true
+                        cd terraform
+                        terraform destroy -auto-approve
+                    fi
+                '''
             }
         }
     }

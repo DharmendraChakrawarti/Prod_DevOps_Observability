@@ -545,3 +545,57 @@ This document catalogs every technical problem, root cause, error message, and r
      While `startupProbe` runs, Kubernetes pauses liveness and readiness probes, completely preventing premature container termination.
   2. Raised backend resources in `values.yaml` and `values-dev.yaml` to `requests: 256Mi / 150m` and `limits: 512Mi / 500m` so Java 17 starts in ~20 seconds.
   3. Reduced `frontend.replicaCount` to `1` in `values.yaml` to free up node compute and pod IP capacity.
+
+---
+
+### Issue 29: EKS Node Group `CREATE_FAILED` — `t3.medium` Not Eligible for AWS Free Tier
+
+- **Symptoms / Error Message**:
+  `AsgInstanceLaunchFailures: Could not launch On-Demand Instances. InvalidParameterCombination - The specified instance type is not eligible for Free Tier.`
+- **Root Cause**:
+  Newer AWS Free Plan accounts restrict EC2 launches strictly to `free-tier-eligible=true` instance types in the target region (`ap-south-1`). `t3.medium` is not in that allowlist.
+- **Resolution**:
+  1. Verified eligible types and AZ offerings (`ap-south-1a`, `ap-south-1b`) via:
+     ```bash
+     aws ec2 describe-instance-types --region ap-south-1 --filters Name=free-tier-eligible,Values=true --query "InstanceTypes[*].[InstanceType,VCpuInfo.DefaultVCpus,MemoryInfo.SizeInMiB]" --output table
+     aws ec2 describe-instance-type-offerings --location-type availability-zone --filters Name=instance-type,Values=c7i-flex.large,m7i-flex.large,t3.small Name=location,Values=ap-south-1a,ap-south-1b --region ap-south-1 --output table
+     ```
+  2. Deleted the `CREATE_FAILED` node group (`aws eks delete-nodegroup`) so existing EKS/RDS/VPC state remained intact.
+  3. Switched `node_instance_types` in `terraform/` to `["c7i-flex.large"]` (`2 vCPU, 4096 MiB RAM, 29 pods/node, free-tier-eligible=true`).
+
+---
+
+### Issue 30: False-Positive `KubeControllerManagerDown` & `KubeSchedulerDown` Alerts on EKS
+
+- **Symptoms / Error Message**:
+  Immediately after installing `kube-prometheus-stack`, Slack receives `[FIRING:1] KubeControllerManagerDown` and `[FIRING:1] KubeSchedulerDown`.
+- **Root Cause**:
+  On managed Kubernetes (AWS EKS), the control plane runs outside worker nodes and cannot be scraped by Prometheus, yet `kube-prometheus-stack` enables those scrapers and default rules by default.
+- **Resolution**:
+  Disabled `kubeControllerManager`, `kubeScheduler`, `kubeEtcd`, and `kubeProxy` scrapers and `defaultRules.rules.*` in `monitoring/prometheus/values.yaml`.
+
+---
+
+### Issue 31: Slack Alert Link Unreachable or Grafana Active Notifications Shows "No Result"
+
+- **Symptoms / Error Message**:
+  1. Clicking a Slack alert title opens `http://prometheus-kube-prometheus-alertmanager.monitoring:9093/...` → **This site can't be reached**.
+  2. After pointing to Grafana `/alerting/groups`, the page loads **Active notifications** with **no results**.
+- **Root Cause**:
+  1. Alertmanager defaults `.ExternalURL` to its internal Kubernetes service DNS (`*.monitoring:9093`), which is unreachable outside the EKS VPC.
+  2. Grafana `/alerting/groups` defaults to its built-in `Grafana` Alertmanager instead of the external `Alertmanager` datasource (`uid: alertmanager`).
+- **Resolution**:
+  1. Updated `monitoring/install.sh` to resolve the `prometheus-grafana` LoadBalancer URL and pass `--set-string "alertmanager.alertmanagerSpec.externalUrl=http://${GRAFANA_URL}"`.
+  2. Set `title_link: '{{ .ExternalURL }}/alerting/groups?alertmanager=Alertmanager'` in `monitoring/prometheus/values.yaml`.
+
+---
+
+### Issue 32: `terraform destroy` Hanging on `aws_subnet.private` (`DependencyViolation`)
+
+- **Symptoms / Error Message**:
+  `module.vpc.aws_subnet.private[0]: Still destroying... [08m30s elapsed]` until an ENI and VPC are manually deleted.
+- **Root Cause**:
+  `scripts/pre-destroy-cleanup.sh` ran *before* `terraform destroy` while EKS, RDS, and NAT Gateway still owned `in-use` ENIs. When an orphaned ENI (VPC CNI, EKS control-plane, or Ingress ALB) remained after EKS/RDS/NAT deletion, `aws_subnet` waited on Terraform's 20-minute default delete timeout before `Jenkinsfile.infra.delete` could reach its retry cleanup.
+- **Resolution**:
+  1. Added `timeouts { delete = "4m" }` to `aws_subnet.public` and `aws_subnet.private` in `terraform/modules/vpc/main.tf` so `tfplan-destroy` fails fast into the retry block.
+  2. Updated `scripts/pre-destroy-cleanup.sh` to also delete ArgoCD `Application` CRDs and `Ingress` resources, wait `45s` for ELB/ENI deregistration, and retry `aws ec2 delete-network-interface` up to 4 times after `--force` detach.

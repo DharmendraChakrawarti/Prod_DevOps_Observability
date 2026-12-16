@@ -1,4 +1,4 @@
-# 🎵 DC Music — Production DevOps & GitOps Platform
+# 🎵 DC Music — Production DevOps, GitOps & Observability Platform
 
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-v1.35-blue.svg?logo=kubernetes)](https://kubernetes.io/)
 [![AWS EKS](https://img.shields.io/badge/AWS-EKS%20AL2023-orange.svg?logo=amazon-aws)](https://aws.amazon.com/eks/)
@@ -7,11 +7,13 @@
 [![ArgoCD](https://img.shields.io/badge/GitOps-ArgoCD-EF7B4D.svg?logo=argo)](https://argo-cd.readthedocs.io/)
 [![Prometheus](https://img.shields.io/badge/Monitoring-Prometheus-E6522C.svg?logo=prometheus)](https://prometheus.io/)
 [![Grafana](https://img.shields.io/badge/Observability-Grafana-F46800.svg?logo=grafana)](https://grafana.com/)
+[![Loki](https://img.shields.io/badge/Logs-Grafana%20Loki-F46800.svg?logo=grafana)](https://grafana.com/oss/loki/)
+[![Slack Alerts](https://img.shields.io/badge/Alerting-Slack%20%2B%20Alertmanager-4A154B.svg?logo=slack)](https://prometheus.io/docs/alerting/latest/alertmanager/)
 [![Spring Boot](https://img.shields.io/badge/Backend-Spring%20Boot%203.2-6DB33F.svg?logo=springboot)](https://spring.io/projects/spring-boot)
 [![React](https://img.shields.io/badge/Frontend-React%2018%20%2B%20Vite-61DAFB.svg?logo=react)](https://react.dev/)
 [![MySQL](https://img.shields.io/badge/Database-AWS%20RDS%20MySQL%208.0-4479A1.svg?logo=mysql)](https://aws.amazon.com/rds/)
 
-**DC Music** is an enterprise-grade, cloud-native music streaming platform engineered with strict **separation between Continuous Integration (Jenkins) and Continuous Delivery (ArgoCD GitOps)** on **Amazon EKS 1.35**.
+**DC Music** is an enterprise-grade, cloud-native music streaming platform engineered with strict **separation between Continuous Integration (Jenkins) and Continuous Delivery (ArgoCD GitOps)** plus **full-stack Observability (Prometheus, Alertmanager → Slack, Loki + Promtail, and Grafana)** on **Amazon EKS 1.35**.
 
 ---
 
