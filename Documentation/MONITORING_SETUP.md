@@ -23,7 +23,7 @@
 
 ## 1. Observability Architecture
 
-The observability stack collects, stores, correlates, visualizes, and alerts on **metrics**, **logs**, and **cluster state** across the `dcmusic` and `monitoring` namespaces on AWS EKS (`2× t3.medium` AL2023 nodes):
+The observability stack collects, stores, correlates, visualizes, and alerts on **metrics**, **logs**, and **cluster state** across the `dcmusic` and `monitoring` namespaces on AWS EKS (`2× c7i-flex.large` AL2023 nodes):
 
 ```mermaid
 flowchart TB
@@ -33,7 +33,7 @@ flowchart TB
         RDS[("AWS RDS MySQL 8.0<br/>db.t3.micro :3306")]
     end
 
-    subgraph EKS["AWS EKS Cluster: dcmusic-eks (2x t3.medium AL2023)"]
+    subgraph EKS["AWS EKS Cluster: dcmusic-eks (2x c7i-flex.large AL2023)"]
         subgraph NS_APP["Namespace: dcmusic"]
             FE["Frontend Pod<br/>React + Nginx Alpine :80"]
             BE["Backend Pod<br/>Spring Boot 3 + Actuator :8080<br/>/actuator/prometheus"]
@@ -142,7 +142,7 @@ monitoring/
 
 ### 3.2 Prometheus Helm Stack Configuration
 
-The configuration in [values.yaml](../monitoring/prometheus/values.yaml) is tuned for `2× t3.medium` EKS nodes, AWS LoadBalancer exposure, and Loki/Alertmanager integration:
+The configuration in [values.yaml](../monitoring/prometheus/values.yaml) is tuned for `2× c7i-flex.large` EKS nodes, AWS LoadBalancer exposure, and Loki/Alertmanager integration:
 
 ```yaml
 grafana:

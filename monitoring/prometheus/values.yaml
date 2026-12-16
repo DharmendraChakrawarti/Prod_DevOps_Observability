@@ -1,7 +1,7 @@
 # ==============================================================
 #  kube-prometheus-stack Helm Values — DC Music
 # ==============================================================
-#  Tuned for AWS EKS t3.medium nodes (2 vCPU, 4 GiB RAM per node).
+#  Tuned for AWS EKS c7i-flex.large nodes (2 vCPU, 4 GiB RAM per node).
 #  Grafana exposed via LoadBalancer (no DNS/TLS needed).
 # ==============================================================
 
@@ -61,7 +61,7 @@ prometheus:
     # Retain metrics for 7 days
     retention: 7d
 
-    # Resource limits tuned for t3.medium EKS nodes
+    # Resource limits tuned for c7i-flex.large EKS nodes
     resources:
       requests:
         cpu: 250m

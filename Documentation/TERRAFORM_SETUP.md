@@ -32,7 +32,7 @@ Complete Infrastructure-as-Code setup for the **DCMusic** application on AWS.
      ├──▶│  IGW   │────▶│  │ 10.0.2.0/24 (AZ-b)│    │ 10.0.11.0/24 (AZ-b) │   │
      │   └────────┘     │  │                  │    │                      │   │
      │                  │  │  NAT Gateway     │    │  EKS Node Group      │   │
-     │                  │  │  (outbound for   │───▶│  (2× t3.medium)      │   │
+     │                  │  │  (outbound for   │───▶│  (2× c7i-flex.large) │   │
      │                  │  │   private subs)  │    │                      │   │
      │                  │  │                  │    │  RDS MySQL 8.0       │   │
      │                  │  │  ALB (via LB     │    │  (db.t3.micro)       │   │
@@ -326,7 +326,7 @@ Both have `force_delete = true` and mutable tags (allows `:latest` overwrites).
 |-----------|--------------|
 | Cluster | K8s 1.35, public + private API access, CloudWatch logs (api, audit, authenticator) |
 | Access Config | `API_AND_CONFIG_MAP` authentication mode with `bootstrap_cluster_creator_admin_permissions = true` |
-| Node Group | 2× t3.medium (min 1, max 3), ON_DEMAND, 20 GB disk, Amazon Linux 2023 (AL2023), private subnets |
+| Node Group | 2× c7i-flex.large (min 1, max 3), ON_DEMAND, 20 GB disk, Amazon Linux 2023 (AL2023), private subnets |
 | Add-ons | VPC CNI, CoreDNS, kube-proxy |
 | OIDC Provider | Enables IRSA (IAM Roles for Service Accounts) |
 | LB Controller Role | IRSA role for `aws-load-balancer-controller` in `kube-system` |
@@ -444,7 +444,7 @@ All variables are defined in `variables.tf` with sensible defaults. Override the
 | `vpc_cidr` | `10.0.0.0/16` | VPC CIDR block |
 | `cluster_name` | `dcmusic-eks` | EKS cluster name |
 | `kubernetes_version` | `1.35` | K8s version |
-| `node_instance_types` | `["t3.medium"]` | EC2 types for EKS nodes |
+| `node_instance_types` | `["c7i-flex.large"]` | EC2 types for EKS nodes |
 | `node_desired_size` | `2` | Desired node count |
 | `node_min_size` / `node_max_size` | `1` / `3` | Autoscaling bounds |
 | `db_instance_class` | `db.t3.micro` | RDS instance size |
@@ -521,7 +521,7 @@ terraform force-unlock <LOCK_ID>
 | Resource | Monthly Cost |
 |----------|-------------|
 | EKS Control Plane | ~$73 |
-| 2× t3.medium nodes | ~$65 |
+| 2× c7i-flex.large nodes | Free Tier eligible (AWS Free Plan) |
 | NAT Gateway + data | ~$32 |
 | RDS db.t3.micro | Free Tier eligible |
 | ECR (storage) | Negligible |

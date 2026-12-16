@@ -1,7 +1,7 @@
 # ==============================================================
 #  Grafana Loki Helm Values (SingleBinary) — DC Music
 # ==============================================================
-#  Tuned for AWS EKS t3.medium nodes (2 vCPU, 4 GiB RAM per node).
+#  Tuned for AWS EKS c7i-flex.large nodes (2 vCPU, 4 GiB RAM per node).
 #  Uses emptyDir storage (no EBS CSI / PVC required) and connects
 #  Loki's Ruler directly to Prometheus Alertmanager for LogQL alerts.
 # ==============================================================

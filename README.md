@@ -101,7 +101,7 @@ flowchart TD
 * **Frontend:** React 18, Vite, Tailwind CSS, Redux Toolkit, Lucide Icons, Nginx Alpine.
 * **Backend:** Java 17, Spring Boot 3.2, Spring Security, JWT Auth, Spring Data JPA, Actuator.
 * **Database:** AWS RDS MySQL 8.0 (Multi-AZ Ready, Private Subnets, Automated Backups).
-* **Infrastructure as Code (IaC):** Terraform with modular VPC, Security Groups, EKS (`t3.medium`), and RDS.
+* **Infrastructure as Code (IaC):** Terraform with modular VPC, Security Groups, EKS (`c7i-flex.large`), and RDS.
 * **Continuous Integration (CI):** Jenkins Declarative Pipeline, SonarQube, Trivy, Docker, Amazon ECR.
 * **Continuous Delivery (CD):** GitOps with ArgoCD, Helm 3, Automated Self-Healing, and Drift Management.
 * **Observability:** Prometheus, Alertmanager (Slack), Grafana Loki + Promtail, LogQL/PromQL Alerting, Grafana Dashboards, Micrometer, Kubernetes ServiceMonitors.
@@ -117,7 +117,7 @@ Every component of this production infrastructure is documented with runbooks an
 | 🎓 **[interview-pov.md](Documentation/interview-pov.md)** | **DevOps Interview Preparation Guide**: Senior/Lead questions, answers, architecture decisions, and real-world STAR war stories. |
 | 🐙 **[ARGOCD_SETUP.md](Documentation/ARGOCD_SETUP.md)** | **GitOps Delivery**: ArgoCD installation (Server-Side Apply), Application CRDs, sync policies, and rollbacks. |
 | 📊 **[MONITORING_SETUP.md](Documentation/MONITORING_SETUP.md)** | **Observability Setup Guide**: Architecture diagram, installation, Loki logging, Grafana dashboards, and Slack alert routing. |
-| 🧠 **[monitoring_explain.md](Documentation/monitoring_explain.md)** | **Monitoring & Loki Interview Deep-Dive**: Detailed explanation of every Prometheus, Alertmanager, Loki, Promtail, and `t3.medium` sizing decision + 15 interview Q&As. |
+| 🧠 **[monitoring_explain.md](Documentation/monitoring_explain.md)** | **Monitoring & Loki Interview Deep-Dive**: Detailed explanation of every Prometheus, Alertmanager, Loki, Promtail, and `c7i-flex.large` sizing decision + 15 interview Q&As. |
 | ☁️ **[TERRAFORM_SETUP.md](Documentation/TERRAFORM_SETUP.md)** | **Infrastructure as Code**: Multi-AZ VPC, EKS 1.35, AL2023 nodes, and S3 remote state. |
 | 🔄 **[PROJECT_FLOW.md](Documentation/PROJECT_FLOW.md)** | **Architecture & Topology**: End-to-end data flow, network layout, and sequence diagrams. |
 | 🛠️ **[jenkins_implementation.md](Documentation/jenkins_implementation.md)** | **Continuous Integration**: Jenkins stages, tool configuration, SonarQube, and Trivy scans. |

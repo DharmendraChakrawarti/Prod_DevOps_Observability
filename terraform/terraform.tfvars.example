@@ -8,11 +8,11 @@
 #            It contains your database password.
 #
 # COST NOTES (ap-south-1 approximate):
-#   - EKS control plane:  ~$0.10/hr = ~$73/mo  (NOT free tier!)
-#   - t3.medium nodes x2: ~$0.045/hr each = ~$65/mo total (2 vCPU, 4 GiB RAM)
-#   - NAT Gateway:        ~$0.045/hr = ~$32/mo + data transfer
-#   - db.t3.micro RDS:    Free tier (12 months) → ~$15/mo after
-#   TOTAL ESTIMATED:      ~$170/mo for EKS + observability deployment
+#   - EKS control plane:       ~$0.10/hr = ~$73/mo  (NOT free tier!)
+#   - c7i-flex.large nodes x2: Free Tier eligible on AWS Free Plan (2 vCPU, 4 GiB RAM, 29 pods/node)
+#   - NAT Gateway:             ~$0.045/hr = ~$32/mo + data transfer
+#   - db.t3.micro RDS:         Free tier eligible
+#   TOTAL ESTIMATED:           ~$105/mo (+ node costs if Free Plan credits exhausted)
 # =============================================================
 
 # General
@@ -34,9 +34,9 @@ availability_zones   = ["ap-south-1a", "ap-south-1b"]
 cluster_name       = "dcmusic-eks"
 kubernetes_version = "1.35"
 
-# Node group — t3.medium (2 vCPU, 4 GiB RAM, 17 pods/node) provides headroom
-# for DC Music + ArgoCD + Prometheus + Grafana + Alertmanager + Loki + Promtail
-node_instance_types = ["t3.medium"]
+# Node group — c7i-flex.large (2 vCPU, 4 GiB RAM, 29 pods/node, Free Tier eligible)
+# Alternatives on AWS Free Plan: m7i-flex.large (8 GiB RAM) or t3.small (2 GiB RAM)
+node_instance_types = ["c7i-flex.large"]
 node_desired_size   = 2  # 2 nodes for HA
 node_min_size       = 1  # Scale down to 1 node to save cost when idle
 node_max_size       = 3  # Allow burst to 3 nodes

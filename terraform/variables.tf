@@ -63,9 +63,9 @@ variable "kubernetes_version" {
 }
 
 variable "node_instance_types" {
-  description = "EC2 instance types for EKS worker nodes (t3.medium recommended for observability + app)"
+  description = "EC2 instance types for EKS worker nodes (c7i-flex.large: 2 vCPU, 4 GiB RAM, Free Tier eligible)"
   type        = list(string)
-  default     = ["t3.medium"]
+  default     = ["c7i-flex.large"]
 }
 
 variable "node_desired_size" {

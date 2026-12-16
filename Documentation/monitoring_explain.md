@@ -10,7 +10,7 @@
 
 1. [The Big Picture: Why Metrics + Logs + Alerting Together?](#1-the-big-picture-why-metrics--logs--alerting-together)
 2. [End-to-End Data Flows (Step by Step)](#2-end-to-end-data-flows-step-by-step)
-3. [Node Sizing (`t3.medium`), Pod Limits & Storage Choices](#3-node-sizing-t3medium-pod-limits--storage-choices)
+3. [Node Sizing (`c7i-flex.large`), Pod Limits & Storage Choices](#3-node-sizing-c7i-flexlarge-pod-limits--storage-choices)
 4. [Prometheus & `kube-prometheus-stack` Internals](#4-prometheus--kube-prometheus-stack-internals)
 5. [Spring Boot Micrometer & `ServiceMonitor` Explained](#5-spring-boot-micrometer--servicemonitor-explained)
 6. [Grafana Loki & Promtail Internals](#6-grafana-loki--promtail-internals)
@@ -60,16 +60,17 @@ In production Kubernetes systems, no single telemetry signal gives the whole tru
 
 ---
 
-## 3. Node Sizing (`t3.medium`), Pod Limits & Storage Choices
+## 3. Node Sizing (`c7i-flex.large`), Pod Limits & Storage Choices
 
-### 3.1 Why `t3.medium` Instead of `t3.small`?
-In Terraform (`terraform/terraform.tfvars`, `terraform/variables.tf`, `terraform/modules/eks/`), our EKS Managed Node Group runs **`2× t3.medium`** AL2023 worker nodes (`min: 1`, `desired: 2`, `max: 3`).
+### 3.1 Why `c7i-flex.large` Instead of `t3.small` or `t3.medium`?
+In Terraform (`terraform/terraform.tfvars`, `terraform/variables.tf`, `terraform/modules/eks/`), our EKS Managed Node Group runs **`2× c7i-flex.large`** AL2023 worker nodes (`min: 1`, `desired: 2`, `max: 3`). On newer AWS Free Plan accounts, `t3.medium` is blocked as non-Free-Tier-eligible, whereas `c7i-flex.large` is `free-tier-eligible=true` while providing 4 GiB RAM and 29 pods/node!
 
-| Spec | `t3.small` (Old) | `t3.medium` (Current) | Why It Matters |
+| Spec | `t3.small` (Old) | `c7i-flex.large` (Current) | Why It Matters |
 |---|---|---|---|
-| **vCPU** | 2 | 2 | Same burst CPU credits |
+| **vCPU** | 2 | 2 | 4th-gen Intel Xeon Flex compute |
 | **Memory** | 2 GiB | **4 GiB** | Doubles cluster RAM from 4 GiB to **8 GiB** — prevents OOMKills when Prometheus, Loki, Grafana, Alertmanager, ArgoCD, and Spring Boot run together |
-| **AWS VPC CNI Max Pods / Node** | **11 pods** (`3 ENIs × 4 IPs`) | **17 pods** (`3 ENIs × 6 IPs`) | Formula: `ENIs × (IPs_per_ENI - 1) + 2`. With `kube-system` + `monitoring` DaemonSets (`vpc-cni`, `kube-proxy`, `node-exporter`, `promtail`), `t3.small` nearly hits the IP ceiling before app pods even scale! |
+| **AWS VPC CNI Max Pods / Node** | **11 pods** (`3 ENIs × 4 IPs`) | **29 pods** (`3 ENIs × 10 IPs`) | Formula: `ENIs × (IPs_per_ENI - 1) + 2`. With `kube-system` + `monitoring` DaemonSets (`vpc-cni`, `kube-proxy`, `node-exporter`, `promtail`), `t3.small` nearly hits the IP ceiling before app pods even scale! |
+| **AWS Free Plan Eligible** | Yes | **Yes** (`free-tier-eligible=true`) | Unlike `t3.medium`, `c7i-flex.large` launches cleanly under AWS Free Plan restrictions (alternative: `m7i-flex.large` for 8 GiB RAM). |
 
 ### 3.2 Cluster Resource Budget (`monitoring` + `dcmusic`)
 Every pod has explicit `requests` (for Kubernetes scheduler placement) and `limits` (to prevent noisy-neighbor OOM):
@@ -240,10 +241,10 @@ Configured in `monitoring/prometheus/values.yaml`:
 ## 11. Top 15 DevOps Interview Questions & Model Answers
 
 ### Q1. Walk me through your observability architecture on AWS EKS.
-**Answer:** We deploy the observability stack in the `monitoring` namespace on `2× t3.medium` AL2023 nodes. **Prometheus** scrapes Micrometer metrics from our Spring Boot backend via a cross-namespace `ServiceMonitor`, host metrics from `node-exporter`, and Kubernetes object state from `kube-state-metrics`. **Promtail** runs as a DaemonSet tailing `containerd` CRI logs and pushes them to **Grafana Loki** (`SingleBinary`, TSDB `v13`). Both **Prometheus** (12 PromQL rules) and **Loki Ruler** (4 LogQL rules) send alerts to **Alertmanager**, which deduplicates, inhibits downstream warnings, and delivers formatted notifications to **Slack** via a Kubernetes Secret (`api_url_file`). **Grafana** sits behind an AWS LoadBalancer with `prometheus`, `loki`, and `alertmanager` datasources and auto-provisioned dashboards.
+**Answer:** We deploy the observability stack in the `monitoring` namespace on `2× c7i-flex.large` AL2023 nodes. **Prometheus** scrapes Micrometer metrics from our Spring Boot backend via a cross-namespace `ServiceMonitor`, host metrics from `node-exporter`, and Kubernetes object state from `kube-state-metrics`. **Promtail** runs as a DaemonSet tailing `containerd` CRI logs and pushes them to **Grafana Loki** (`SingleBinary`, TSDB `v13`). Both **Prometheus** (12 PromQL rules) and **Loki Ruler** (4 LogQL rules) send alerts to **Alertmanager**, which deduplicates, inhibits downstream warnings, and delivers formatted notifications to **Slack** via a Kubernetes Secret (`api_url_file`). **Grafana** sits behind an AWS LoadBalancer with `prometheus`, `loki`, and `alertmanager` datasources and auto-provisioned dashboards.
 
 ### Q2. Why did you choose Grafana Loki over the ELK stack (Elasticsearch + Logstash + Kibana)?
-**Answer:** Elasticsearch indexes the full text of every log line, which requires heavy JVM heap and high storage cost—overkill on `t3.medium` EKS nodes. Loki only indexes Kubernetes metadata labels (`namespace`, `pod`, `container`) and stores compressed chunks, using a fraction of the RAM while integrating natively with Grafana (same UI, same PromQL-like LogQL syntax, and shared Alertmanager alerting).
+**Answer:** Elasticsearch indexes the full text of every log line, which requires heavy JVM heap and high storage cost—overkill on `c7i-flex.large` EKS nodes. Loki only indexes Kubernetes metadata labels (`namespace`, `pod`, `container`) and stores compressed chunks, using a fraction of the RAM while integrating natively with Grafana (same UI, same PromQL-like LogQL syntax, and shared Alertmanager alerting).
 
 ### Q3. Why did you run Loki in `SingleBinary` mode instead of microservices mode?
 **Answer:** Loki's distributed microservices mode (`read`, `write`, `backend`, gateway, and Memcached `chunksCache`/`resultsCache`) spins up 10+ pods designed for multi-TB/day workloads. For our EKS cluster, `SingleBinary` mode (`deploymentMode: SingleBinary`, `read/write/backend` set to `0`, gateway & caches disabled) consolidates ingestion, querying, compaction, and rule evaluation into one lightweight pod (`150m`/`256Mi` requests) without risking node resource or VPC CNI pod-IP exhaustion.
@@ -269,8 +270,8 @@ Configured in `monitoring/prometheus/values.yaml`:
 ### Q9. Why are P50/P95/P99 latency metrics computed with `histogram_quantile` instead of client-side averages?
 **Answer:** Averages hide tail latency, and pre-computed percentiles cannot be aggregated across multiple backend pods. Enabling `management.metrics.distribution.percentiles-histogram.http.server.requests=true` emits cumulative `_bucket` counters so Prometheus can sum buckets across all replicas and accurately calculate `histogram_quantile(0.95, ...)` cluster-wide.
 
-### Q10. Why did you upgrade EKS nodes from `t3.small` to `t3.medium`?
-**Answer:** On AWS EKS, VPC CNI limits pods per node based on ENIs and secondary IPs (`ENIs × (IPs - 1) + 2`). A `t3.small` has only 2 GiB RAM and a hard cap of **11 pods/node**, which gets tight with `kube-system`, Prometheus, Alertmanager, Loki, Promtail, Grafana, ArgoCD, and app pods. `t3.medium` doubles memory to **4 GiB/node** and raises the pod ceiling to **17 pods/node** (`3 ENIs × 6 IPs`).
+### Q10. Why did you choose `c7i-flex.large` EKS nodes instead of `t3.small` or `t3.medium`?
+**Answer:** On AWS EKS, VPC CNI limits pods per node based on ENIs and secondary IPs (`ENIs × (IPs - 1) + 2`). A `t3.small` has only 2 GiB RAM and a hard cap of **11 pods/node**, which gets tight with `kube-system`, Prometheus, Alertmanager, Loki, Promtail, Grafana, ArgoCD, and app pods. Meanwhile, AWS Free Plan accounts block `t3.medium` as non-Free-Tier-eligible. Switching to **`c7i-flex.large`** (`free-tier-eligible=true`) gives **4 GiB RAM/node** and raises the pod ceiling to **29 pods/node** (`3 ENIs × 10 IPs`).
 
 ### Q11. Why do Prometheus and Loki use `emptyDir` here, and what would you change for long-term production?
 **Answer:** Our Terraform EKS module intentionally omits `aws-ebs-csi-driver` to stay lean, so dynamic `PersistentVolumeClaim` provisioning would remain `Pending`. Using `emptyDir` with 7-day retention works cleanly out-of-the-box. For long-term stateful production, I would enable the `aws-ebs-csi-driver` EKS add-on (via IRSA) for Prometheus PVCs and configure Loki `object_store: s3` with an encrypted S3 bucket for durable log retention across pod/node replacements.

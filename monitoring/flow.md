@@ -460,7 +460,7 @@ These are important when describing the design as production-ready:
 7. **Metric scrape dependency:** dashboards and alerts refer to application metrics such as `http_server_requests_seconds_*`, `jvm_*` and `hikaricp_*`. Those series must actually be exposed by the application and scraped by Prometheus. The monitoring folder alone does not prove that this discovery path is configured correctly.
 8. **Alert query assumptions:** several alerts depend on Kubernetes metric names/labels and application metric labels matching the expressions. Verify them in Prometheus before relying on them operationally.
 9. **Retention:** both Prometheus and Loki are configured for seven days. Adjust this based on incident investigation, compliance, storage and cost requirements.
-10. **Resource sizing:** comments and resource settings are tuned for EKS `t3.medium` nodes. Validate actual cluster capacity and pod scheduling; the requests/limits are not a guarantee that the cluster has enough resources.
+10. **Resource sizing:** comments and resource settings are tuned for EKS `c7i-flex.large` nodes (2 vCPU, 4 GiB RAM). Validate actual cluster capacity and pod scheduling; the requests/limits are not a guarantee that the cluster has enough resources.
 
 ## 9. Interview explanation
 
