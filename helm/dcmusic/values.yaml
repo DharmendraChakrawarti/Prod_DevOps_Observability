@@ -15,7 +15,7 @@ serviceAccount:
 
 # -- Backend ------------------------------------------------
 backend:
-  replicaCount: 1
+  replicaCount: 3
 
   image:
     repository: 328159054985.dkr.ecr.ap-south-1.amazonaws.com/dcmusic-backend
@@ -91,7 +91,7 @@ backend:
 
 # -- Frontend -----------------------------------------------
 frontend:
-  replicaCount: 1
+  replicaCount: 3
 
   image:
     repository: 328159054985.dkr.ecr.ap-south-1.amazonaws.com/dcmusic-frontend
@@ -128,7 +128,7 @@ frontend:
 
   autoscaling:
     enabled: true
-    minReplicas: 2
+    minReplicas: 3
     maxReplicas: 4
     targetCPUUtilizationPercentage: 70
 
