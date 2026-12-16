@@ -15,47 +15,68 @@
 
 ---
 
-## 📸 Platform & Pipeline Screenshots
+## 📸 Platform, Pipeline & Observability Screenshots
+
+> View the full annotated gallery in **[Documentation/Screenshot.md](Documentation/Screenshot.md)**.
 
 ### 1. 🎵 DC Music Web Application (Live on AWS EKS)
-Full-stack streaming interface featuring real-time playback, audio uploads, search, playlist curation, and role-based admin controls running behind an AWS Application Load Balancer.
+Full-stack streaming interface featuring real-time playback, audio uploads, search, and playlist curation running behind an AWS Load Balancer.
 
-![DC Music Web Application](docs/images/dcmusic-app.png)
-
----
-
-### 2. 🛠️ Jenkins CI Application Delivery Pipeline
-End-to-end automated Continuous Integration pipeline executing unit tests, SonarQube quality analysis, Trivy vulnerability scanning, multi-stage Docker builds, ECR image push, and GitOps manifest updates.
-
-![Jenkins CI Application Pipeline](docs/images/jenkins-app-pipeline.png)
+![DC Music Web Application](docs/images/dcmusic-app-live.png)
 
 ---
 
-### 3. 🏗️ Jenkins Infrastructure Automation Pipeline
-Automated Infrastructure as Code (IaC) pipeline provisioning multi-AZ VPC, EKS 1.35, AL2023 nodes, RDS MySQL, remote S3 state with native locking, and automated monitoring stack bootstrap.
+### 2. 🛠️ Jenkins CI/CD & IaC Pipelines (`Prod_DevOps_Observability`)
+Automated Jenkins pipelines for application delivery (`Jenkinsfile`), infrastructure + monitoring bootstrap (`Jenkinsfile.infra`), and safe teardown (`Jenkinsfile.infra.delete`).
 
-![Jenkins Infrastructure Pipeline](docs/images/jenkins-infra-pipeline.png)
+![Jenkins Pipelines Dashboard](docs/images/jenkins-observability-dashboard.png)
 
----
+![Jenkins Infrastructure Pipeline](docs/images/jenkins-observability-infra-pipeline.png)
 
-### 4. 🧹 Jenkins Infrastructure Teardown Pipeline (`dcmusic-infra-delete`)
-Automated safe teardown pipeline with interactive confirmation, pre-destroy cleanup releasing Kubernetes LoadBalancers/ELBs, force-detaching ENIs, and executing graceful `terraform destroy`.
+![Jenkins CI Application Pipeline](docs/images/jenkins-observability-app-pipeline.png)
 
-![Jenkins Infrastructure Teardown Pipeline](docs/images/jenkins-infra-delete-pipeline.png)
-
----
-
-### 5. 🐙 ArgoCD GitOps Continuous Delivery Engine
-ArgoCD continuously reconciles Helm charts from GitHub to the EKS cluster with zero-downtime rolling updates, automated drift detection, and self-healing.
-
-![ArgoCD GitOps Dashboard](docs/images/argocd-dashboard.png)
+![Jenkins Infrastructure Teardown Pipeline](docs/images/jenkins-observability-infra-delete.png)
 
 ---
 
-### 6. 📊 Prometheus & Grafana Observability Dashboard
-Custom multi-panel monitoring dashboard tracking the 4 Golden Signals (HTTP Request Rate, P50/P95/P99 Latencies, 5xx Error Rates), JVM Heap Memory, and HikariCP connection pools.
+### 3. 🐙 ArgoCD GitOps Continuous Delivery Engine (3× Replicas)
+ArgoCD reconciling Helm charts from GitHub `main` into EKS with automated sync, self-healing, 3× `backend` + 3× `frontend` pods, and `ServiceMonitor`.
 
-![Grafana Observability Dashboard](docs/images/grafana-dashboard.png)
+![ArgoCD GitOps Dashboard](docs/images/argocd-dcmusic-dev-3pods.png)
+
+---
+
+### 4. 📊 Prometheus & Grafana Application Metrics + Live Loki Logs
+Custom multi-panel dashboard tracking HTTP Request Rate, P50/P95/P99 latencies, 5xx Error Rate, Pod CPU/Memory, and live `dcmusic` pod logs from Loki.
+
+![Grafana HTTP Metrics](docs/images/grafana-app-http-metrics.png)
+
+![Grafana Pod Resources and Loki Logs](docs/images/grafana-pods-and-loki-logs.png)
+
+---
+
+### 5. 📜 Grafana Loki Centralized Logs Dashboard
+Filterable Loki logs dashboard (`Container`, `Pod`, `Search`) with 5-minute log/error counters, container volume, and dedicated `Errors, Exceptions & Timeouts` stream.
+
+![Grafana Loki Logs Overview](docs/images/grafana-loki-logs-overview.png)
+
+![Grafana Loki Errors Stream](docs/images/grafana-loki-errors-stream.png)
+
+---
+
+### 6. 🔔 Alertmanager & Slack Notifications (`#dc-music-alerts`)
+Real-time `[FIRING]` and `[RESOLVED]` Slack alerts from Prometheus and Loki Ruler with direct clickable links into Grafana Active Notifications (`?alertmanager=Alertmanager`).
+
+![Slack DC Music Alerts](docs/images/slack-dc-music-alerts.png)
+
+![Grafana Alertmanager Active Notifications](docs/images/grafana-alertmanager-active.png)
+
+---
+
+### 7. ☸️ EKS Cluster Nodes & Observability Pods
+EC2 Bastion verification showing EKS v1.35.11 nodes, 6 running `dcmusic` app pods, and `monitoring` pods (`prometheus`, `alertmanager`, `loki`, `promtail`, `grafana`).
+
+![EKS Nodes and Pods](docs/images/eks-nodes-and-pods-cli.png)
 
 ---
 

@@ -12,7 +12,6 @@ Visual showcase of the **DC Music** production DevOps & Observability platform r
 4. [Alertmanager & Slack Real-Time Notifications](#4-alertmanager--slack-real-time-notifications)
 5. [ArgoCD GitOps Continuous Delivery](#5-argocd-gitops-continuous-delivery)
 6. [Jenkins CI/CD & IaC Pipelines](#6-jenkins-cicd--iac-pipelines)
-7. [Baseline Platform Captures](#7-baseline-platform-captures)
 
 ---
 
@@ -102,25 +101,3 @@ Stage view showing parallel Maven/npm tests & builds, Docker builds, Trivy image
 Safe teardown stage view with double confirmation and automated pre-destroy LoadBalancer/Ingress/ENI/SG cleanup before `terraform destroy`.
 
 ![Jenkins Observability Infra Delete Pipeline](../docs/images/jenkins-observability-infra-delete.png)
-
----
-
-## 7. Baseline Platform Captures
-
-### 7.1 DC Music App (Initial Baseline)
-![DC Music Web Application](../docs/images/dcmusic-app.png)
-
-### 7.2 Jenkins App CI/CD Pipeline (Initial Baseline)
-![Jenkins CI Application Pipeline](../docs/images/jenkins-app-pipeline.png)
-
-### 7.3 Jenkins Infra Pipeline (Initial Baseline)
-![Jenkins Infrastructure Pipeline](../docs/images/jenkins-infra-pipeline.png)
-
-### 7.4 Jenkins Infra Teardown Pipeline (Initial Baseline)
-![Jenkins Infrastructure Teardown Pipeline](../docs/images/jenkins-infra-delete-pipeline.png)
-
-### 7.5 ArgoCD Dashboard (Initial Baseline)
-![ArgoCD GitOps Dashboard](../docs/images/argocd-dashboard.png)
-
-### 7.6 Grafana Application Dashboard (Initial Baseline)
-![Grafana Observability Dashboard](../docs/images/grafana-dashboard.png)
